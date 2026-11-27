@@ -4,7 +4,7 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 public static class SRL_LovePartnerRelationUtility
 {
 	public static bool IsEligibleForLovin(Pawn pawn)

@@ -1,7 +1,7 @@
 using HarmonyLib;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Apparel_Body), nameof(PawnRenderNodeWorker_Apparel_Body.CanDrawNow))]
 public static class Patch_PawnRenderNodeWorker_Apparel_Body_CanDrawNow

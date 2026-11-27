@@ -3,7 +3,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 public class LovinUtility
 {
 	private static readonly float PregnancyChance = 0.05f;

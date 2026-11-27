@@ -2,9 +2,10 @@
 <ModMetaData>
 	<name>StK Room Lovin'</name>
 	<author>stk</author>
-	<modVersion>v4.0.1</modVersion>
+	<modVersion>v4.1.2</modVersion>
 	<supportedVersions>
 		<li>1.6</li>
+		<li>1.7</li>
 	</supportedVersions>
 	<packageId>stk.SameRoomLovin</packageId>
 	<description>Complete rewrite of the original mod. Only some names left for compatability, code is completely new. More stable, more optimized, more features. 
@@ -14,6 +15,11 @@ No more Wi-Fi lovin' across the room, pawns actually gather to have some fun. Re
 		<li>brrainz.harmony</li>
 		<li>LovelyDovey.Sex.WithEuterpe</li>
 	</loadAfter>
+	<incompatibleWithByVersion>
+		<v1.7>
+			<li>LovelyDovey.Sex.WithEuterpe</li>
+		</v1.7>
+	</incompatibleWithByVersion>
 	<modDependencies>
 		<li>
 			<packageId>brrainz.harmony</packageId>

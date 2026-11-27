@@ -2,7 +2,7 @@
 <Defs>
   <JobDef>
     <defName>SRL_LovinDuoInitiator</defName>
-    <driverClass>SameRoomLovin.JobDriver_SRL_Lovin</driverClass>
+    <driverClass>StkRoomLovin.JobDriver_SRL_Lovin</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>
@@ -10,7 +10,7 @@
   </JobDef>
   <JobDef>
     <defName>SRL_LovinDuoPartner</defName>
-    <driverClass>SameRoomLovin.JobDriver_SRL_Lovin_Partner</driverClass>
+    <driverClass>StkRoomLovin.JobDriver_SRL_Lovin_Partner</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>
@@ -19,7 +19,7 @@
 
   <JobDef>
     <defName>SRL_LovinGroupInitiator</defName>
-    <driverClass>SameRoomLovin.JobDriver_SRL_Lovin_Group</driverClass>
+    <driverClass>StkRoomLovin.JobDriver_SRL_Lovin_Group</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>
@@ -27,7 +27,7 @@
   </JobDef>
   <JobDef>
     <defName>SRL_LovinGroupPartner</defName>
-    <driverClass>SameRoomLovin.JobDriver_SRL_Lovin_Group_Partner</driverClass>
+    <driverClass>StkRoomLovin.JobDriver_SRL_Lovin_Group_Partner</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>
@@ -35,7 +35,7 @@
   </JobDef>
   <JobDef>
     <defName>SRL_LovinGroupSupport</defName>
-    <driverClass>SameRoomLovin.JobDriver_SRL_Lovin_Group_Support</driverClass>
+    <driverClass>StkRoomLovin.JobDriver_SRL_Lovin_Group_Support</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>

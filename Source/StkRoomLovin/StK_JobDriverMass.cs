@@ -5,7 +5,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 // --- Initiator job ---
 public class JobDriver_SRL_Lovin_Group : JobDriver

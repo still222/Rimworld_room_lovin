@@ -1,7 +1,7 @@
 ﻿using RimWorld;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 [DefOf]
 public class SRL_DefOf

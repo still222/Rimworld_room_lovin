@@ -5,7 +5,7 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 [HarmonyPatch(typeof(JobGiver_DoLovin), "TryGiveJob")]
 public static class Patch_JobGiver_DoLovin_TryGiveJob

@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 public class SRL_Settings : ModSettings
 {
 	public static int groupChance = 23;
@@ -25,7 +25,7 @@ public class SRL_Mod : Mod
 	{
 		GetSettings<SRL_Settings>();
 	}
-	public override string SettingsCategory() => "StK SameRoomLovin";
+	public override string SettingsCategory() => "StK StkRoomLovin";
 
 	public override void DoSettingsWindowContents(Rect canvas)
 	{

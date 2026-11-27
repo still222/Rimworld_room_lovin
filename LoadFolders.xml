@@ -2,6 +2,11 @@
 <loadFolders>
 	<v1.6>
 		<li>/</li>
-		<li IfModActive="LovelyDovey.Sex.WithEuterpe">Intimacy</li>
+		<li>1.6</li>
+		<li IfModActive="LovelyDovey.Sex.WithEuterpe">1.6/Intimacy</li>
 	</v1.6>
+	<v1.7>
+		<li>/</li>
+		<li>1.7</li>
+	</v1.7>
 </loadFolders>

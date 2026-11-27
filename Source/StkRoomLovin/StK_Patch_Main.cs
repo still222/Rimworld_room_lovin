@@ -1,14 +1,14 @@
 using HarmonyLib;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 [StaticConstructorOnStartup]
 public static class Startup
 {
 	static Startup()
 	{
-		var harmony = new Harmony("stk.SameRoomLovin");
+		var harmony = new Harmony("stk.StkRoomLovin");
 
 		harmony.PatchAll();
 	}

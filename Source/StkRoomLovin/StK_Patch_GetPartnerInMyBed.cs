@@ -3,7 +3,7 @@ using HarmonyLib;
 using RimWorld;
 using Verse;
 
-namespace SameRoomLovin;
+namespace StkRoomLovin;
 
 // Patch to check multiple partners across the room, not just in active bed.
 [HarmonyPatch(typeof(LovePartnerRelationUtility), nameof(LovePartnerRelationUtility.GetPartnerInMyBed))]
