@@ -174,6 +174,7 @@ def main():
 
 	source_path = os.path.join(root_path, "Source")
 	build_projects(source_path)
+	bump_mod_version(root_path)
 
 	print("Copying files...")
 	shutil.copytree(
@@ -182,7 +183,6 @@ def main():
 		ignore=ignore_filter
 	)
 
-	bump_mod_version(root_path)
 
 	print("Done!")
 
