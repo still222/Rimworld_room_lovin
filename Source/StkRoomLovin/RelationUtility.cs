@@ -5,7 +5,7 @@ using Verse;
 using Verse.AI;
 
 namespace StkRoomLovin;
-public static class SRL_LovePartnerRelationUtility
+public static class RelationUtility
 {
 	public static bool IsEligibleForLovin(Pawn pawn)
 	{

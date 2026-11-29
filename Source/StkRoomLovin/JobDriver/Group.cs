@@ -5,10 +5,10 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace StkRoomLovin;
+namespace StkRoomLovin.JobDriver;
 
 // --- Initiator job ---
-public class JobDriver_SRL_Lovin_Group : JobDriver
+public class SrlLovinGroupInitiator : Verse.AI.JobDriver
 {
 	private int ticksLeft;
 	private int ActivePartnersCount;
@@ -36,17 +36,17 @@ public class JobDriver_SRL_Lovin_Group : JobDriver
 		}
 	}
 	private List<Pawn> _harem;
-	private List<Pawn> Harem => _harem ??= SRL_LovePartnerRelationUtility.GetAllPartnersInRoom(pawn, ignoreReserveCheck: true);
+	private List<Pawn> Harem => _harem ??= RelationUtility.GetAllPartnersInRoom(pawn, ignoreReserveCheck: true);
 	private List<Pawn> _myPartners;
-	private List<Pawn> MyPartners => _myPartners ??= SRL_LovePartnerRelationUtility.GetMyPartners(pawn);
+	private List<Pawn> MyPartners => _myPartners ??= RelationUtility.GetMyPartners(pawn);
 	private readonly Dictionary<Pawn, bool> _activePartnerMap = [];
 	private void UpdateActivePartners()
 	{
 		foreach (var partner in MyPartners)
 		{
 			_activePartnerMap[partner] = partner.CurJob != null &&
-				(partner.CurJob.def == SRL_DefOf.SRL_LovinGroupPartner ||
-				partner.CurJob.def == SRL_DefOf.SRL_LovinGroupSupport);
+				(partner.CurJob.def == SrlDefOf.SRL_LovinGroupPartner ||
+				partner.CurJob.def == SrlDefOf.SRL_LovinGroupSupport);
 		}
 
 		ActivePartnersCount = _activePartnerMap.Values.Count(v => v);
@@ -103,17 +103,17 @@ public class JobDriver_SRL_Lovin_Group : JobDriver
 					continue; // skip main partner and any downed pawn
 				}
 
-				if (member.CurJob == null || member.CurJob.def != SRL_DefOf.SRL_LovinGroupSupport)
+				if (member.CurJob == null || member.CurJob.def != SrlDefOf.SRL_LovinGroupSupport)
 				{
-					Job supportJob = JobMaker.MakeJob(SRL_DefOf.SRL_LovinGroupSupport, Partner, bed);
+					Job supportJob = JobMaker.MakeJob(SrlDefOf.SRL_LovinGroupSupport, Partner, bed);
 					supportJob.count = ticksLeft;
 					member.jobs.StartJob(supportJob, JobCondition.InterruptForced);
 				}
 			}
 
-			if (Partner.CurJob == null || Partner.CurJob.def != SRL_DefOf.SRL_LovinGroupPartner)
+			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SRL_LovinGroupPartner)
 			{
-				Job mirrorJob = JobMaker.MakeJob(SRL_DefOf.SRL_LovinGroupPartner, pawn, bed);
+				Job mirrorJob = JobMaker.MakeJob(SrlDefOf.SRL_LovinGroupPartner, pawn, bed);
 				mirrorJob.count = ticksLeft; // pass duration
 				Partner.jobs.StartJob(mirrorJob, JobCondition.InterruptForced);
 			}
@@ -140,8 +140,8 @@ public class JobDriver_SRL_Lovin_Group : JobDriver
 
 			// Remove inactive partners from MyPartners
 			MyPartners.RemoveAll(p => p.CurJob == null ||
-									(p.CurJob.def != SRL_DefOf.SRL_LovinGroupPartner &&
-									p.CurJob.def != SRL_DefOf.SRL_LovinGroupSupport));
+									(p.CurJob.def != SrlDefOf.SRL_LovinGroupPartner &&
+									p.CurJob.def != SrlDefOf.SRL_LovinGroupSupport));
 			ActivePartnersCount = MyPartners.Count;
 
 			// Assign history events to every harem member
@@ -211,7 +211,7 @@ public class JobDriver_SRL_Lovin_Group : JobDriver
 }
 
 // --- Partner job ---
-public class JobDriver_SRL_Lovin_Group_Partner : JobDriver
+public class SrlLovinGroupPartner : Verse.AI.JobDriver
 {
 	private int ticksLeft;
 	private int ActivePartnersCount;
@@ -239,15 +239,15 @@ public class JobDriver_SRL_Lovin_Group_Partner : JobDriver
 		}
 	}
 	private List<Pawn> _myPartners;
-	private List<Pawn> MyPartners => _myPartners ??= SRL_LovePartnerRelationUtility.GetMyPartners(pawn);
+	private List<Pawn> MyPartners => _myPartners ??= RelationUtility.GetMyPartners(pawn);
 	private readonly Dictionary<Pawn, bool> _activePartnerMap = [];
 	private void UpdateActivePartners()
 	{
 		foreach (var partner in MyPartners)
 		{
 			_activePartnerMap[partner] = partner.CurJob != null &&
-				(partner.CurJob.def == SRL_DefOf.SRL_LovinGroupInitiator ||
-				partner.CurJob.def == SRL_DefOf.SRL_LovinGroupSupport);
+				(partner.CurJob.def == SrlDefOf.SRL_LovinGroupInitiator ||
+				partner.CurJob.def == SrlDefOf.SRL_LovinGroupSupport);
 		}
 
 		ActivePartnersCount = _activePartnerMap.Values.Count(v => v);
@@ -290,7 +290,7 @@ public class JobDriver_SRL_Lovin_Group_Partner : JobDriver
 		};
 		waitForInitiator.AddEndCondition(() =>
 		{
-			if (Initiator.CurJobDef != SRL_DefOf.SRL_LovinGroupInitiator)
+			if (Initiator.CurJobDef != SrlDefOf.SRL_LovinGroupInitiator)
 				return JobCondition.Incompletable;
 
 			return JobCondition.Ongoing;
@@ -306,8 +306,8 @@ public class JobDriver_SRL_Lovin_Group_Partner : JobDriver
 
 			// Remove inactive partners from MyPartners
 			MyPartners.RemoveAll(p => p.CurJob == null ||
-									(p.CurJob.def != SRL_DefOf.SRL_LovinGroupInitiator &&
-									p.CurJob.def != SRL_DefOf.SRL_LovinGroupSupport));
+									(p.CurJob.def != SrlDefOf.SRL_LovinGroupInitiator &&
+									p.CurJob.def != SrlDefOf.SRL_LovinGroupSupport));
 			ActivePartnersCount = MyPartners.Count;
 
 			// Assign history events to every harem member
@@ -365,7 +365,7 @@ public class JobDriver_SRL_Lovin_Group_Partner : JobDriver
 }
 
 // --- Support job ---
-public class JobDriver_SRL_Lovin_Group_Support : JobDriver
+public class SrlLovinGroupSupport : Verse.AI.JobDriver
 {
 	private int ticksLeft;
 	private int ActivePartnersCount;
@@ -394,16 +394,16 @@ public class JobDriver_SRL_Lovin_Group_Support : JobDriver
 		}
 	}
 	private List<Pawn> _myPartners;
-	private List<Pawn> MyPartners => _myPartners ??= SRL_LovePartnerRelationUtility.GetMyPartners(pawn);
+	private List<Pawn> MyPartners => _myPartners ??= RelationUtility.GetMyPartners(pawn);
 	private readonly Dictionary<Pawn, bool> _activePartnerMap = [];
 	private void UpdateActivePartners()
 	{
 		foreach (var partner in MyPartners)
 		{
 			_activePartnerMap[partner] = partner.CurJob != null &&
-				(partner.CurJob.def == SRL_DefOf.SRL_LovinGroupInitiator ||
-				partner.CurJob.def == SRL_DefOf.SRL_LovinGroupPartner ||
-				partner.CurJob.def == SRL_DefOf.SRL_LovinGroupSupport);
+				(partner.CurJob.def == SrlDefOf.SRL_LovinGroupInitiator ||
+				partner.CurJob.def == SrlDefOf.SRL_LovinGroupPartner ||
+				partner.CurJob.def == SrlDefOf.SRL_LovinGroupSupport);
 		}
 
 		ActivePartnersCount = _activePartnerMap.Values.Count(v => v);
@@ -450,9 +450,9 @@ public class JobDriver_SRL_Lovin_Group_Support : JobDriver
 
 			// Remove inactive partners from MyPartners
 			MyPartners.RemoveAll(p => p.CurJob == null ||
-									(p.CurJob.def != SRL_DefOf.SRL_LovinGroupInitiator &&
-									p.CurJob.def != SRL_DefOf.SRL_LovinGroupPartner &&
-									p.CurJob.def != SRL_DefOf.SRL_LovinGroupSupport));
+									(p.CurJob.def != SrlDefOf.SRL_LovinGroupInitiator &&
+									p.CurJob.def != SrlDefOf.SRL_LovinGroupPartner &&
+									p.CurJob.def != SrlDefOf.SRL_LovinGroupSupport));
 			ActivePartnersCount = MyPartners.Count;
 
 			// Assign history events to every harem member

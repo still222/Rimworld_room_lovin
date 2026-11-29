@@ -4,10 +4,10 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 
-namespace StkRoomLovin;
+namespace StkRoomLovin.JobDriver;
 
 // --- Initiator job ---
-public class JobDriver_SRL_Lovin : JobDriver
+public class SrlLovinInitiator : Verse.AI.JobDriver
 {
 	private int ticksLeft;
 	private readonly TargetIndex PartnerInd = TargetIndex.A;
@@ -67,9 +67,9 @@ public class JobDriver_SRL_Lovin : JobDriver
 			ticksLeft = (int)(2500f * Mathf.Clamp(Rand.Range(0.1f, 1.1f), 0.1f, 2f));
 
 			// Assign mirrored job to partner if not already doing it
-			if (Partner.CurJob == null || Partner.CurJob.def != SRL_DefOf.SRL_LovinDuoPartner)
+			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SRL_LovinDuoPartner)
 			{
-				Job mirrorJob = JobMaker.MakeJob(SRL_DefOf.SRL_LovinDuoPartner, pawn, Bed);
+				Job mirrorJob = JobMaker.MakeJob(SrlDefOf.SRL_LovinDuoPartner, pawn, Bed);
 				mirrorJob.count = ticksLeft; // pass duration
 				Partner.jobs.StartJob(mirrorJob, JobCondition.InterruptForced);
 
@@ -100,7 +100,7 @@ public class JobDriver_SRL_Lovin : JobDriver
 				FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Heart);
 
 			// Stop if partner stops participating
-			if (Partner.CurJob == null || Partner.CurJob.def != SRL_DefOf.SRL_LovinDuoPartner || ticksLeft <= 0)
+			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SRL_LovinDuoPartner || ticksLeft <= 0)
 			{
 				if (ticksLeft <= 0)
 					LovinUtility.HandleNeedsEnd(pawn);
@@ -125,7 +125,7 @@ public class JobDriver_SRL_Lovin : JobDriver
 }
 
 // --- Partner job ---
-public class JobDriver_SRL_Lovin_Partner : JobDriver
+public class SrlLovinPartner : Verse.AI.JobDriver
 {
 	private int ticksLeft;
 	private readonly TargetIndex InitiatorInd = TargetIndex.A;
@@ -189,7 +189,7 @@ public class JobDriver_SRL_Lovin_Partner : JobDriver
 			ticksLeft -= delta;
 			LovinUtility.HandleNeedsTick(pawn, delta);
 
-			if (ticksLeft <= 0 || Initiator.CurJob == null || Initiator.CurJob.def != SRL_DefOf.SRL_LovinDuoInitiator)
+			if (ticksLeft <= 0 || Initiator.CurJob == null || Initiator.CurJob.def != SrlDefOf.SRL_LovinDuoInitiator)
 			{
 				if (ticksLeft <= 0)
 					LovinUtility.HandleNeedsEnd(pawn);

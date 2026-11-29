@@ -1,7 +1,7 @@
 using HarmonyLib;
 using Verse;
 
-namespace StkRoomLovin;
+namespace StkRoomLovin.Patch;
 
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Apparel_Body), nameof(PawnRenderNodeWorker_Apparel_Body.CanDrawNow))]
 public static class Patch_PawnRenderNodeWorker_Apparel_Body_CanDrawNow
@@ -14,11 +14,11 @@ public static class Patch_PawnRenderNodeWorker_Apparel_Body_CanDrawNow
 		if (pawn?.CurJob != null)
 		{
 			JobDef def = pawn.CurJob.def;
-			if (def == SRL_DefOf.SRL_LovinGroupInitiator ||
-				def == SRL_DefOf.SRL_LovinGroupPartner ||
-				def == SRL_DefOf.SRL_LovinGroupSupport ||
-				def == SRL_DefOf.SRL_LovinDuoInitiator ||
-				def == SRL_DefOf.SRL_LovinDuoPartner)
+			if (def == SrlDefOf.SRL_LovinGroupInitiator ||
+				def == SrlDefOf.SRL_LovinGroupPartner ||
+				def == SrlDefOf.SRL_LovinGroupSupport ||
+				def == SrlDefOf.SRL_LovinDuoInitiator ||
+				def == SrlDefOf.SRL_LovinDuoPartner)
 			{
 				__result = false;
 			}
@@ -37,11 +37,11 @@ public static class Patch_PawnRenderNodeWorker_Apparel_Head_HeadgearVisible
 		if (pawn?.CurJob != null)
 		{
 			JobDef def = pawn.CurJob.def;
-			if (def == SRL_DefOf.SRL_LovinGroupInitiator ||
-				def == SRL_DefOf.SRL_LovinGroupPartner ||
-				def == SRL_DefOf.SRL_LovinGroupSupport ||
-				def == SRL_DefOf.SRL_LovinDuoInitiator ||
-				def == SRL_DefOf.SRL_LovinDuoPartner)
+			if (def == SrlDefOf.SRL_LovinGroupInitiator ||
+				def == SrlDefOf.SRL_LovinGroupPartner ||
+				def == SrlDefOf.SRL_LovinGroupSupport ||
+				def == SrlDefOf.SRL_LovinDuoInitiator ||
+				def == SrlDefOf.SRL_LovinDuoPartner)
 			{
 				__result = false;
 			}
@@ -49,26 +49,25 @@ public static class Patch_PawnRenderNodeWorker_Apparel_Head_HeadgearVisible
 	}
 }
 
+// Render body of a pawn in bed
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Body), nameof(PawnRenderNodeWorker_Body.CanDrawNow))]
 public static class Patch_PawnRenderNodeWorker_Body_CanDrawNow
 {
-	public static void Postfix(PawnRenderNode node, PawnDrawParms parms, ref bool __result)
+	public static void Postfix(PawnDrawParms parms, ref bool __result)
 	{
 		if (__result || parms.bed == null || !parms.pawn.RaceProps.Humanlike)
 			return;
 
-		// Now I really hope that pawn in bed with a lovin job doesnt have any breakling mindstate,
+		// I hope that pawn in bed with a lovin job doesnt have any breaking mindstate,
 		// as it could cause a graphical bug. Low priority though.
 		Pawn pawn = parms.pawn;
 		if (pawn?.CurJob != null)
 		{
 			JobDef def = pawn.CurJob.def;
-			if (def == SRL_DefOf.SRL_LovinGroupPartner ||
-				def == SRL_DefOf.SRL_LovinDuoPartner)
-			{
+			if (def == SrlDefOf.SRL_LovinGroupPartner || def == SrlDefOf.SRL_LovinDuoPartner)
 				__result = true;
-			}
 		}
-	}
-}
 
+	}
+
+}

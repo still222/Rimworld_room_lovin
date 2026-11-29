@@ -4,7 +4,7 @@ using Verse;
 namespace StkRoomLovin;
 
 [DefOf]
-public class SRL_DefOf
+public class SrlDefOf
 {
 	public static JobDef SRL_LovinDuoInitiator;		// JobDriver_SRL_Lovin
 	public static JobDef SRL_LovinDuoPartner;		// JobDriver_SRL_Lovin_Partner

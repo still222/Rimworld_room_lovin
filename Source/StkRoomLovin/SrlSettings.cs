@@ -4,7 +4,7 @@ using Verse;
 namespace StkRoomLovin;
 public class SRL_Settings : ModSettings
 {
-	public static int groupChance = 23;
+	public static int groupChance = 25;
 	public static int metalhorrorChance = 50;
 	public static bool srlRecreation = true;
 	public static bool srlAnimations = false;
@@ -13,7 +13,7 @@ public class SRL_Settings : ModSettings
 	{
 		base.ExposeData();
 
-		Scribe_Values.Look(ref groupChance, "SRL_group_chance", 23);
+		Scribe_Values.Look(ref groupChance, "SRL_group_chance", 25);
 		Scribe_Values.Look(ref metalhorrorChance, "SRL_metalhorror_chance", 50);
 		Scribe_Values.Look(ref srlRecreation, "SRL_Recreation", true);
 		Scribe_Values.Look(ref srlAnimations, "SRL_Animations", false);
@@ -27,7 +27,7 @@ public class SRL_Mod : Mod
 	{
 		GetSettings<SRL_Settings>();
 	}
-	public override string SettingsCategory() => "StK StkRoomLovin";
+	public override string SettingsCategory() => "StK RoomLovin";
 
 	public override void DoSettingsWindowContents(Rect canvas)
 	{
