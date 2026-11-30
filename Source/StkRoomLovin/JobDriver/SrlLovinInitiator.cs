@@ -10,8 +10,8 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	int endTick;
 
 	// Harem handling, including initiator and partner
-	public List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> _participants;
+	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
 	{
 		var result = new List<Pawn> {pawn, Partner};
@@ -86,20 +86,6 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		Toil assignMirrorJobs = ToilMaker.MakeToil("AssignMirrorJobs");
 		assignMirrorJobs.initAction = () =>
 		{
-			foreach (Pawn p in Participants)
-			{
-				if (p == pawn || p == Partner) continue;
-				if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
-				{
-					Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, Partner, Bed);
-					supportJob.count = endTick; // Passing duration
-					foreach (Pawn participant in Participants)
-						supportJob.AddQueuedTarget(TargetIndex.A, participant);
-
-					p.jobs.StartJob(supportJob, JobCondition.InterruptForced);
-				}
-
-			}
 
 			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
 			{
@@ -109,6 +95,21 @@ public class SrlLovinInitiator : JobDriver_Lovin
 					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
 
 				Partner.jobs.StartJob(partnerJob, JobCondition.InterruptForced);
+
+				foreach (Pawn p in Participants)
+				{
+					if (p == pawn || p == Partner) continue;
+					if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
+					{
+						Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, Partner, Bed);
+						supportJob.count = endTick; // Passing duration
+						foreach (Pawn participant in Participants)
+							supportJob.AddQueuedTarget(TargetIndex.A, participant);
+
+						p.jobs.StartJob(supportJob, JobCondition.InterruptForced);
+					}
+
+				}
 			}
 
 			else

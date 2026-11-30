@@ -69,11 +69,6 @@ public static class Lovin
 				FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Heart);
 
 			LovinUtility.HandleNeedsTick(pawn, delta, activeParticipantsCount);
-			if (Find.TickManager.TicksGame > endTick + 300 || activeParticipantsCount <= 1)
-			{
-				pawn.jobs.curDriver.ReadyForNextToil();
-				return;
-			}
 		};
 
 		toil.AddFinishAction(() =>
