@@ -12,17 +12,7 @@ public static class Patch_GetPartnerInMyBed
 	[HarmonyPrefix]
 	public static bool Prefix(Pawn pawn, ref Pawn __result)
 	{
-		__result = null;
-		if (LovePartnerRelationUtility.HasAnyLovePartner(pawn))
-		{
-			foreach (Pawn p in pawn.GetPartnersInMyRoom())
-			{
-				__result = p;
-				break;
-			}
-
-		}
-
+		__result = pawn.GetPartnersInMyRoom().RandomElementWithFallback();
 		return false;
 	}
 

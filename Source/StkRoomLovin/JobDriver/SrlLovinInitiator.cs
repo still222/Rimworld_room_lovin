@@ -12,7 +12,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	List<Pawn> _participants;
 	List<Pawn> TryGatherMore()
 	{
-		var result = new List<Pawn>();
+		var result = new List<Pawn> {pawn, Partner};
 
 		// Gather possible valid partners in one list
 		AddUnique(result, pawn.GetPartnersInMyRoom());

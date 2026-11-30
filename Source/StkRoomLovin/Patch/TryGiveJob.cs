@@ -1,5 +1,6 @@
 using HarmonyLib;
 using RimWorld;
+using Verse;
 using Verse.AI;
 
 namespace StkRoomLovin.Patch;
@@ -13,6 +14,17 @@ public static class Patch_JobGiver_DoLovin_TryGiveJob
 		if (__result == null || __result.def != JobDefOf.Lovin)
 			return;
 
+		Pawn partner = __result.targetA.Thing as Pawn;
+		Building_Bed partnerBed = partner?.CurrentBed();
+
+		if (partnerBed == null)
+		{
+			__result = null;
+			Log.Error($"[StKRoomLovin] Couldn't find a partner's bed");
+			return;
+		}
+
+		__result.targetB = partnerBed;
 		__result.def = SrlDefOf.SrlLovinInitiator;
 	}
 
