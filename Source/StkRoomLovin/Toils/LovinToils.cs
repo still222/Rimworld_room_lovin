@@ -7,7 +7,7 @@ namespace StkRoomLovin.Toils;
 
 public static class Lovin
 {
-	const int TicksBetweenCulling = 60;
+	const int TicksBetweenCulling = 120;
 	public static Toil GoToPartnerBed(TargetIndex bedIndex)
 	{
 		Toil toil = ToilMaker.MakeToil("GoToPartnerBed");
@@ -23,14 +23,14 @@ public static class Lovin
 		return toil;
 	}
 
-	public static Toil MainLovinCycle(int ticksLeft, List<Pawn> participants)
+	public static Toil MainLovinCycle(int endTick, List<Pawn> participants)
 	{
+		Pawn pawn;
 		int loveEnhancedPawns = 0;
 		int activeParticipantsCount = participants.Count;
 		Toil toil = ToilMaker.MakeToil("MainLovinCycle");
-		Pawn pawn;
 
-		toil.defaultDuration = ticksLeft;
+		toil.defaultDuration = endTick - Find.TickManager.TicksGame;
 		toil.FailOn(() => activeParticipantsCount <= 1);
 
 		toil.initAction = () => {
@@ -52,37 +52,25 @@ public static class Lovin
 		toil.tickIntervalAction = delta =>
 		{
 			pawn = toil.actor;
-			ticksLeft -= delta;
 			if (pawn.IsHashIntervalTick(TicksBetweenCulling, delta))
 			{
-				if (ticksLeft >= 300)
+				// Remove inactive participants and reduce loveEnhanced counter
+				participants.RemoveAll(p =>
 				{
-					// Remove inactive participants and reduce loveEnhanced counter
-					participants.RemoveAll(p =>
-					{
-						bool remove = p.CurJob == null || !LovinUtility.IsLovinJob(p.CurJobDef);
-						if (remove && p.HasLoveEnhancer()) loveEnhancedPawns--;
-						return remove;
-					});
+					bool remove = p.CurJob == null || !LovinUtility.IsLovinJob(p.CurJobDef);
+					if (remove && p.HasLoveEnhancer()) loveEnhancedPawns--;
+					return remove;
+				});
 
-					// Debug
-					if (participants.Count <= 1)
-						Log.Warning($"[StKRoomLovin] {pawn.LabelShort} will trigger <=1 participants");
-
-					activeParticipantsCount = participants.Count;
-				}
-
+				activeParticipantsCount = participants.Count;
 			}
 
 			if (pawn.IsHashIntervalTick(JobDriver_Lovin.TicksBetweenHeartMotes, delta))
 				FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Heart);
 
 			LovinUtility.HandleNeedsTick(pawn, delta, activeParticipantsCount);
-			if (ticksLeft <= 0 || activeParticipantsCount <= 1)
+			if (Find.TickManager.TicksGame > endTick + 300 || activeParticipantsCount <= 1)
 			{
-				if (activeParticipantsCount > 1)
-					LovinUtility.HandleNeedsEnd(pawn, activeParticipantsCount);
-
 				pawn.jobs.curDriver.ReadyForNextToil();
 				return;
 			}
@@ -91,6 +79,13 @@ public static class Lovin
 		toil.AddFinishAction(() =>
 		{
 			pawn = toil.actor;
+			// Premature ending
+			if (Find.TickManager.TicksGame < endTick - 300)
+				return;
+
+			if (activeParticipantsCount > 1)
+				LovinUtility.HandleNeedsEnd(pawn, activeParticipantsCount);
+
 			foreach (Pawn p in participants)
 			{
 				LovinUtility.HandleThoughts(pawn, p);
@@ -99,7 +94,7 @@ public static class Lovin
 			}
 		});
 
-		toil.defaultCompleteMode = ToilCompleteMode.Never;
+		toil.defaultCompleteMode = ToilCompleteMode.Delay;
 		toil.socialMode = RandomSocialMode.Off;
 		return toil;
 	}

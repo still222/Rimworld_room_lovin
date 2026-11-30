@@ -7,6 +7,8 @@ using Verse.AI;
 namespace StkRoomLovin.JobDriver;
 public class SrlLovinSupport : JobDriver_Lovin
 {
+	int endTick;
+
 	// Harem handling, including initiator and partner
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
@@ -46,6 +48,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 	public override void ExposeData()
 	{
 		base.ExposeData();
+		Scribe_Values.Look(ref endTick, "endTick", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -60,10 +63,12 @@ public class SrlLovinSupport : JobDriver_Lovin
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
 		
 		// Duration for lovin, recieved from Initiator
-		ticksLeft = job.count;
+		endTick = job.count;
+		ticksLeft = endTick - Find.TickManager.TicksGame;
 
 		// --- 1. Go to assigned bed ---
 		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
+		goToPartnerBed.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		goToPartnerBed.AddFinishAction(() =>
 		{
 			// Animation
@@ -74,7 +79,10 @@ public class SrlLovinSupport : JobDriver_Lovin
 		yield return goToPartnerBed;
 
 		// --- 2. Main action ---
-		yield return Toils.Lovin.MainLovinCycle(ticksLeft, Participants);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, Participants);
+		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
+		yield return mainLovinCycle;
+
 		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);
 	}
 

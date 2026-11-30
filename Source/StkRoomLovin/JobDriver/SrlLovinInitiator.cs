@@ -7,6 +7,8 @@ using Verse.AI;
 namespace StkRoomLovin.JobDriver;
 public class SrlLovinInitiator : JobDriver_Lovin
 {
+	int endTick;
+
 	// Harem handling, including initiator and partner
 	public List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> _participants;
@@ -17,11 +19,6 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		// Gather possible valid partners in one list
 		AddUnique(result, pawn.GetPartnersInMyRoom());
 		AddUnique(result, Partner.GetPartnersInMyRoom());
-
-		// Debug
-		Log.Message($"[StKRoomLovin] {pawn.LabelShort} succesfully gathered for lovin:");
-		foreach(Pawn p in result)
-			Log.Message($"[StKRoomLovin] {p.LabelShort}");
 
 		return result;
 	}
@@ -62,6 +59,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	public override void ExposeData()
 	{
 		base.ExposeData();
+		Scribe_Values.Look(ref endTick, "endTick", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -71,7 +69,6 @@ public class SrlLovinInitiator : JobDriver_Lovin
 			if (p == pawn) continue;
 			if (!pawn.Reserve(p, job, 1, -1, null, errorOnFailed)) return false;
 		}
-
 		return true;
 	}
 
@@ -83,6 +80,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		
 		// Duration for lovin
 		ticksLeft = (int)(2500f * Rand.Range(0.5f, 1.25f));
+		endTick = Find.TickManager.TicksGame + ticksLeft;
 
 		// --- 1. Call all harem members ---
 		Toil assignMirrorJobs = ToilMaker.MakeToil("AssignMirrorJobs");
@@ -94,7 +92,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 				if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
 				{
 					Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, Partner, Bed);
-					supportJob.count = ticksLeft; // Passing duration
+					supportJob.count = endTick; // Passing duration
 					foreach (Pawn participant in Participants)
 						supportJob.AddQueuedTarget(TargetIndex.A, participant);
 
@@ -106,7 +104,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
 			{
 				Job partnerJob = JobMaker.MakeJob(SrlDefOf.SrlLovinPartner, pawn, Bed);
-				partnerJob.count = ticksLeft; // Passing duration
+				partnerJob.count = endTick; // Passing duration
 				foreach (Pawn participant in Participants)
 					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
 
@@ -115,7 +113,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 
 			else
 			{
-				Log.Error($"[StKRoomLovin] Vanilla 9999999 ticks triggered for {pawn.LabelShort}");
+				Log.Error($"[StKRoomLovin] Vanilla ticks exception triggered for {pawn.LabelShort} lovin'");
 				ticksLeft = 9999999;	// Copy from vanilla, ideally I don't want to see it ever
 			}
 		};
@@ -124,6 +122,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 
 		// --- 2. Go to assigned bed ---
 		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
+		goToPartnerBed.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		goToPartnerBed.AddFinishAction(() =>
 		{
 			Partner.jobs.curDriver.ReadyForNextToil();
@@ -136,7 +135,10 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		yield return goToPartnerBed;
 
 		// --- 3. Main action ---
-		yield return Toils.Lovin.MainLovinCycle(ticksLeft, Participants);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, Participants);
+		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
+		yield return mainLovinCycle;
+
 		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);
 	}
 

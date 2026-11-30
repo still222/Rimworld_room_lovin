@@ -7,6 +7,7 @@ using Verse.AI;
 namespace StkRoomLovin.JobDriver;
 public class SrlLovinPartner : JobDriver_Lovin
 {
+	int endTick;
 
 	// Harem handling, including initiator and partner
 	List<Pawn> _participants;
@@ -25,6 +26,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 	public override void ExposeData()
 	{
 		base.ExposeData();
+		Scribe_Values.Look(ref endTick, "endTick", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -37,8 +39,10 @@ public class SrlLovinPartner : JobDriver_Lovin
 		this.FailOnDespawnedOrNull(BedInd);
 		this.FailOnDespawnedOrNull(PartnerInd);
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
+
 		// Duration for lovin, recieved from Initiator
-		ticksLeft = job.count;
+		endTick = job.count;
+		ticksLeft = endTick - Find.TickManager.TicksGame;
 
 		// --- 1. Wait for initiator in bed ---
 		Toil waitForInitiator = Toils_LayDown.LayDown(BedInd, true, false, false);
@@ -60,8 +64,8 @@ public class SrlLovinPartner : JobDriver_Lovin
 		yield return waitForInitiator;
 		
 		// --- 2. Main action ---
-		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(ticksLeft, Participants);
-		yield return mainLovinCycle;
+		yield return Toils.Lovin.MainLovinCycle(endTick, Participants);
+
 		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);
 	}
 
