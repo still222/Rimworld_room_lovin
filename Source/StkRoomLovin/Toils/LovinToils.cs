@@ -28,12 +28,13 @@ public static class Lovin
 		int loveEnhancedPawns = 0;
 		int activeParticipantsCount = participants.Count;
 		Toil toil = ToilMaker.MakeToil("MainLovinCycle");
-		Pawn pawn = toil.actor;
+		Pawn pawn;
 
 		toil.defaultDuration = ticksLeft;
 		toil.FailOn(() => activeParticipantsCount <= 1);
 
 		toil.initAction = () => {
+			pawn = toil.actor;
 			pawn.pather.StopDead();
 			// Remove inactive partners from MyPartners
 			participants.RemoveAll(p => p.CurJob == null || !LovinUtility.IsLovinJob(p.CurJobDef));
@@ -50,6 +51,7 @@ public static class Lovin
 
 		toil.tickIntervalAction = delta =>
 		{
+			pawn = toil.actor;
 			ticksLeft -= delta;
 			if (pawn.IsHashIntervalTick(TicksBetweenCulling, delta))
 			{
@@ -88,6 +90,7 @@ public static class Lovin
 
 		toil.AddFinishAction(() =>
 		{
+			pawn = toil.actor;
 			foreach (Pawn p in participants)
 			{
 				LovinUtility.HandleThoughts(pawn, p);

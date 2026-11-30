@@ -7,8 +7,6 @@ using Verse.AI;
 namespace StkRoomLovin.JobDriver;
 public class SrlLovinSupport : JobDriver_Lovin
 {
-	int activeParticipantsCount = 2;
-
 	// Harem handling, including initiator and partner
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
@@ -20,7 +18,6 @@ public class SrlLovinSupport : JobDriver_Lovin
 			if (target.Thing is Pawn p)
 				result.Add(p);
 
-		activeParticipantsCount = result.Count;
 		return result;
 	}
 
@@ -49,7 +46,6 @@ public class SrlLovinSupport : JobDriver_Lovin
 	public override void ExposeData()
 	{
 		base.ExposeData();
-		Scribe_Values.Look(ref activeParticipantsCount, "activeParticipantsCount", 2); 
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -79,6 +75,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 
 		// --- 2. Main action ---
 		yield return Toils.Lovin.MainLovinCycle(ticksLeft, Participants);
+		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);
 	}
 
 }

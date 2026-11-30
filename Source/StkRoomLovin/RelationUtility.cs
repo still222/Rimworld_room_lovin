@@ -9,6 +9,8 @@ public static class RelationUtility
 	public static IEnumerable<Pawn> GetPartnersInMyRoom(this Pawn pawn)
 	{
 		Building_Bed bed = pawn.CurrentBed();
+		if (bed == null) yield break;
+
 		foreach (Pawn p in bed.CurOccupants)
 		{
 			if (IsValidPartner(pawn, p)) yield return p;

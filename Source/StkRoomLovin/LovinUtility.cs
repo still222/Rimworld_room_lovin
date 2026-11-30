@@ -5,6 +5,13 @@ using static RimWorld.MetalhorrorUtility;
 namespace StkRoomLovin;
 public static class LovinUtility
 {
+	public static bool IsLovinJob(this JobDef curJobDef)
+	{
+		return curJobDef == SrlDefOf.SrlLovinInitiator
+			|| curJobDef == SrlDefOf.SrlLovinPartner
+			|| curJobDef == SrlDefOf.SrlLovinSupport;
+	}
+
 	public static void HandleStart(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
 	{
 		if (pawn == partner) return;
@@ -23,7 +30,7 @@ public static class LovinUtility
 	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, int loveEnhancedPawns = 0)
 	{
 		// VRE Highmates support, mimicking its internal method TODO
-		if (ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null)
+		if (VREHighmatesActive)
 		{
 			Need lovinNeed = pawn.needs?.AllNeeds?.FirstOrDefault(n => n.def.defName == "VRE_Lovin");
 			if (lovinNeed != null)
@@ -99,10 +106,10 @@ public static class LovinUtility
 
 		Pawn male = pawn.gender == Gender.Male ? pawn : (partner.gender == Gender.Male ? partner : null);
 		Pawn female = pawn.gender == Gender.Female ? pawn : (partner.gender == Gender.Female ? partner : null);
-
-		if (male == null || female == null)
+		if (male == null || female == null || PregnancyUtility.GetPregnancyHediff(female) != null)
 			return;
-		if (!Rand.Chance(JobDriver_Lovin.PregnancyChance * PregnancyUtility.PregnancyChanceForPartners(male, female)))
+
+		if (!Rand.Chance(JobDriver_Lovin.PregnancyChance * PregnancyUtility.PregnancyChanceForPartners(female, male)))
 			return;
 
 		GeneSet inheritedGenes = PregnancyUtility.GetInheritedGeneSet(male, female, out bool success);
@@ -120,11 +127,6 @@ public static class LovinUtility
 			);
 	}
 
-	public static bool IsLovinJob(this JobDef curJobDef)
-	{
-		return curJobDef == SrlDefOf.SrlLovinInitiator
-			|| curJobDef == SrlDefOf.SrlLovinPartner
-			|| curJobDef == SrlDefOf.SrlLovinSupport;
-	}
+	static bool VREHighmatesActive => ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null;
 
 }
