@@ -1,15 +1,67 @@
-using System;
-using HarmonyLib;
 using RimWorld;
 using Verse;
 using static RimWorld.MetalhorrorUtility;
 
 namespace StkRoomLovin;
-public class LovinUtility
+public static class LovinUtility
 {
-	public static bool HasLoveEnhancer(Pawn p) => p.health?.hediffSet?.HasHediff(HediffDefOf.LoveEnhancer) == true;
-	public static void HandlePregnancy(Pawn pawn, Pawn partner)
+	public static void HandleStart(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
 	{
+		if (pawn == partner) return;
+		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.InitiatedLovin, pawn.Named(HistoryEventArgsNames.Doer)));
+	}
+
+	public static void HandleNeedsTick(Pawn pawn, int delta, int partnersCount = 2, int loveEnhancedPawns = 0)
+	{
+		if (SRL_Settings.srlRecreation && pawn.needs?.joy != null)
+		{
+			JoyUtility.JoyTickCheckEnd(pawn, delta, JoyTickFullJoyAction.None, partnersCount);
+		}
+
+	}
+
+	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, int loveEnhancedPawns = 0)
+	{
+		// VRE Highmates support, mimicking its internal method TODO
+		if (ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null)
+		{
+			Need lovinNeed = pawn.needs?.AllNeeds?.FirstOrDefault(n => n.def.defName == "VRE_Lovin");
+			if (lovinNeed != null)
+				lovinNeed.CurLevel = 1f;
+		}
+
+	}
+
+	public static void HandleThoughts(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
+	{
+		if (pawn == partner) return;
+
+		// mimicking vanilla thoughts handling
+		var memories = pawn.needs.mood?.thoughts.memories;
+
+		// Vanilla lovin thought, used for social relations only
+		var social = (Thought_Memory)ThoughtMaker.MakeThought(ThoughtDefOf.GotSomeLovin);
+		social.moodPowerFactor = 0f;
+		memories?.TryGainMemory(social, partner);
+
+		// Modded lovin thought for mood: identical to vanilla but not personalized (doesn't spam moods)
+		var mood = (Thought_Memory)ThoughtMaker.MakeThought(SrlDefOf.Stk_Mass_Lovin);
+		if (loveEnhancedPawns != 0)	// TODO
+			mood.moodPowerFactor = 1.5f;
+		memories?.TryGainMemory(mood);
+
+		var doer = pawn.Named(HistoryEventArgsNames.Doer);
+		var isMaritalDef = RelationUtility.IsMarital(pawn, partner)
+			? HistoryEventDefOf.GotLovin_Spouse
+			: HistoryEventDefOf.GotLovin_NonSpouse;
+		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.GotLovin, doer));
+		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(isMaritalDef, doer));
+	}
+
+	public static void HandleFinish(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
+	{
+		if (pawn == partner) return;
+
 		// Metalhorror handling
 		if (ModsConfig.AnomalyActive && 
 			IsInfected(pawn) != IsInfected(partner) &&
@@ -21,7 +73,27 @@ public class LovinUtility
 				Infect(pawn, partner, "StkMetalhorrorLovin");
 		}
 
-		// Mimicing vanilla pregnancy handling
+		// If there is no direct realtions, end here
+		if (!LovePartnerRelationUtility.LovePartnerRelationExists(pawn, partner)) return;
+		HandleHighmates(pawn, partner);
+		HandlePregnancy(pawn, partner);
+	}
+
+	static void HandleHighmates(Pawn pawn, Pawn partner)
+	{
+		if (InteractionWorker_RomanceAttempt.CanCreatePsychicBondBetween(pawn, partner) &&
+			InteractionWorker_RomanceAttempt.TryCreatePsychicBondBetween(pawn, partner) &&
+			(PawnUtility.ShouldSendNotificationAbout(pawn) || PawnUtility.ShouldSendNotificationAbout(partner)))
+		{
+			Find.LetterStack.ReceiveLetter("LetterPsychicBondCreatedLovinLabel".Translate(),
+				"LetterPsychicBondCreatedLovinText".Translate(pawn.Named("BONDPAWN"), partner.Named("OTHERPAWN")),
+				LetterDefOf.PositiveEvent, new LookTargets(pawn, partner));
+		}
+
+	}
+
+	static void HandlePregnancy(Pawn pawn, Pawn partner)
+	{
 		if (!ModsConfig.BiotechActive)
 			return;
 
@@ -48,78 +120,11 @@ public class LovinUtility
 			);
 	}
 
-	public static void HandleThoughts(Pawn pawn, Pawn partner, bool isLoveEnhancedJob = false)
+	public static bool IsLovinJob(this JobDef curJobDef)
 	{
-		// Mimicing vanilla thoughts handling
-		var memories = pawn.needs.mood?.thoughts.memories;
-
-		// Vanilla lovin thought, used for social relations only
-		var social = (Thought_Memory)ThoughtMaker.MakeThought(ThoughtDefOf.GotSomeLovin);
-		social.moodPowerFactor = 0f;
-		memories?.TryGainMemory(social, partner);
-
-		// Modded lovin thought for mood: identical to vanilla but not personalized (doesn't spam moods)
-		var mood = (Thought_Memory)ThoughtMaker.MakeThought(SrlDefOf.Stk_Mass_Lovin);
-		if (isLoveEnhancedJob)
-			mood.moodPowerFactor = 1.5f;
-		memories?.TryGainMemory(mood);
-
-		var doer = pawn.Named(HistoryEventArgsNames.Doer);
-		var isMaritalDef = pawn.relations.DirectRelationExists(PawnRelationDefOf.Spouse, partner)
-			? HistoryEventDefOf.GotLovin_Spouse
-			: HistoryEventDefOf.GotLovin_NonSpouse;
-		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.GotLovin, doer));
-		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(isMaritalDef, doer));
-	}
-
-	public static void HandleStart(Pawn pawn, Pawn partner, bool isLoveEnhancedJob = false)
-	{
-		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.InitiatedLovin, pawn.Named(HistoryEventArgsNames.Doer)));
-
-		// Highmates
-		if (InteractionWorker_RomanceAttempt.CanCreatePsychicBondBetween(pawn, partner) &&
-			InteractionWorker_RomanceAttempt.TryCreatePsychicBondBetween(pawn, partner) &&
-			(PawnUtility.ShouldSendNotificationAbout(pawn) || PawnUtility.ShouldSendNotificationAbout(partner)))
-		{
-			Find.LetterStack.ReceiveLetter("LetterPsychicBondCreatedLovinLabel".Translate(),
-				"LetterPsychicBondCreatedLovinText".Translate(pawn.Named("BONDPAWN"), partner.Named("OTHERPAWN")),
-				LetterDefOf.PositiveEvent, new LookTargets(pawn, partner));
-		}
-
-	}
-
-	public static void HandleNeedsTick(Pawn pawn, int delta, int partnersCount = 2, bool isLoveEnhancedJob = false)
-	{
-		if (SRL_Settings.srlRecreation && pawn.needs?.joy != null)
-		{
-			if (isLoveEnhancedJob)
-				partnersCount++;
-			JoyUtility.JoyTickCheckEnd(pawn, delta, JoyTickFullJoyAction.None, partnersCount);
-		}
-
-	}
-
-	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, bool isLoveEnhancedJob = false)
-	{
-		// Mimicing internal VRE Highmates method
-		if (ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null)
-		{
-			Need lovinNeed = pawn.needs?.AllNeeds?.FirstOrDefault(n => n.def.defName == "VRE_Lovin");
-			if (lovinNeed != null)
-				lovinNeed.CurLevel = 1f;
-		}
-
-	}
-
-	// Original method is non-static for some reason, so we will use this black reflection magic to get it for us
-	private static readonly Func<JobDriver_Lovin, Pawn, int> VanillaMinTicks =
-	AccessTools.MethodDelegate<Func<JobDriver_Lovin, Pawn, int>>(
-		AccessTools.Method(typeof(JobDriver_Lovin), nameof(JobDriver_Lovin.GenerateRandomMinTicksToNextLovin)),
-		virtualCall: false);
-
-	public static int GenerateRandomMinTicksToNextLovin(Pawn pawn, float modifier = 1f)
-	{
-		return (int)(modifier * VanillaMinTicks(null, pawn));
+		return curJobDef == SrlDefOf.SrlLovinInitiator
+			|| curJobDef == SrlDefOf.SrlLovinPartner
+			|| curJobDef == SrlDefOf.SrlLovinSupport;
 	}
 
 }

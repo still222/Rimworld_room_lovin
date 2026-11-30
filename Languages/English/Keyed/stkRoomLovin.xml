@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <LanguageData>
-    <StkSrlRecreationLabel>Recreation from Lovin'</StkSrlRecreationLabel>
-    <StkSrlRecreationDesc>Adds social type of joy to the lovin'.</StkSrlRecreationDesc>
-    <StkSrlAnimationsLabel>Lovin' Animations</StkSrlAnimationsLabel>
-    <StkSrlAnimationsDesc>If enabled, pawns will have a simple SFW animations attached to lovin'.</StkSrlAnimationsDesc>
-    <StkSrlHaremDesignationLabel>Harem label for rooms</StkSrlHaremDesignationLabel>
-    <StkSrlHaremDesignationDesc>If enabled, rooms with more than 2 adult pawns will show different label in description. Visual only and does not affect Barracks.</StkSrlHaremDesignationDesc>
+  <StkSrlRecreationLabel>Recreation from Lovin'</StkSrlRecreationLabel>
+  <StkSrlRecreationDesc>Adds social type of joy to the lovin'.</StkSrlRecreationDesc>
+  <StkSrlAnimationsLabel>Lovin' Animations</StkSrlAnimationsLabel>
+  <StkSrlAnimationsDesc>If enabled, pawns will have a simple SFW animations attached to lovin'.</StkSrlAnimationsDesc>
+  <StkSrlHaremDesignationLabel>Harem label for rooms</StkSrlHaremDesignationLabel>
+  <StkSrlHaremDesignationDesc>If enabled, rooms with more than 2 adult pawns will show different label in description. Visual only and does not affect Barracks.</StkSrlHaremDesignationDesc>
 
-    <StkSrlGroupChance>Group Lovin' Chance: {0}%</StkSrlGroupChance>
-    <StkSrlMetalhorrorChance>Chance of spreading metalhorror infection through lovin`: {0}%</StkSrlMetalhorrorChance>
-    <StkMetalhorrorLovin>Implanted through lovin' by {SOURCE_nameDef}</StkMetalhorrorLovin>
+  <StkSrlGroupChance>Group Lovin' Chance: {0}%</StkSrlGroupChance>
+  <StkSrlMetalhorrorChance>Chance of spreading metalhorror infection through lovin`: {0}%</StkSrlMetalhorrorChance>
 
-    <StkSomeonesHaremRoom>{PAWN_labelShort}'s harem {0}</StkSomeonesHaremRoom>
-    <StkHaremRoom>Harem {0}</StkHaremRoom>
+  <StkMetalhorrorLovin>Implanted through lovin' by {SOURCE_nameDef}</StkMetalhorrorLovin>
+
+  <StkSomeonesHaremRoom>{PAWN_labelShort}'s harem {0}</StkSomeonesHaremRoom>
+  <StkHaremRoom>Harem {0}</StkHaremRoom>
 </LanguageData>

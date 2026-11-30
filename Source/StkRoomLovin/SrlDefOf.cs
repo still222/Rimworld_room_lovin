@@ -6,10 +6,8 @@ namespace StkRoomLovin;
 [DefOf]
 public class SrlDefOf
 {
-	public static JobDef SRL_LovinDuoInitiator;		// JobDriver_SRL_Lovin
-	public static JobDef SRL_LovinDuoPartner;		// JobDriver_SRL_Lovin_Partner
-	public static JobDef SRL_LovinGroupInitiator;	// JobDriver_SRL_Lovin_Group
-	public static JobDef SRL_LovinGroupPartner;		// JobDriver_SRL_Lovin_Group_Partner
-	public static JobDef SRL_LovinGroupSupport;		// JobDriver_SRL_Lovin_Group_Support
+	public static JobDef SrlLovinInitiator;
+	public static JobDef SrlLovinPartner;
+	public static JobDef SrlLovinSupport;
 	public static ThoughtDef Stk_Mass_Lovin;
 }

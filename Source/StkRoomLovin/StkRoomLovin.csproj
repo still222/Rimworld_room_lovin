@@ -27,6 +27,6 @@
 
   <ItemGroup>
     <Publicize Include="Assembly-CSharp;0Harmony"/>
-    <DoNotPublicize Include="0Harmony:System.Runtime.CompilerServices.DefaultInterpolatedStringHandler;Assembly-CSharp:Verse.AI.JobDriver" />
+    <DoNotPublicize Include="0Harmony:System.Runtime.CompilerServices.DefaultInterpolatedStringHandler;Assembly-CSharp:Verse.AI.JobDriver;Assembly-CSharp:RimWorld.JobDriver_Lovin.MakeNewToils" />
   </ItemGroup>
 </Project>

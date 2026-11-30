@@ -1,0 +1,146 @@
+using System.Collections.Generic;
+using RimWorld;
+using UnityEngine;
+using Verse;
+using Verse.AI;
+
+namespace StkRoomLovin.JobDriver;
+public class SrlLovinInitiator : JobDriver_Lovin
+{
+	int activeParticipantsCount = 2;
+
+	// Harem handling, including initiator and partner
+	public List<Pawn> Participants => _participants ??= TryGatherMore();
+	List<Pawn> _participants;
+	List<Pawn> TryGatherMore()
+	{
+		var result = new List<Pawn>();
+
+		// Gather possible valid partners in one list
+		AddUnique(result, pawn.GetPartnersInMyRoom());
+		AddUnique(result, Partner.GetPartnersInMyRoom());
+
+		// Debug
+		Log.Message($"[StKRoomLovin] {pawn.LabelShort} succesfully gathered for lovin:");
+		foreach(Pawn p in result)
+			Log.Message($"[StKRoomLovin] {p.LabelShort}");
+
+		activeParticipantsCount = result.Count;
+		return result;
+	}
+	static void AddUnique(List<Pawn> list, IEnumerable<Pawn> source)
+	{
+		foreach (Pawn p in source)
+		{
+			if (list.Contains(p)) continue;
+			if (!RelationUtility.CanStartLovin(p)) continue;
+			if (!Rand.Chance(SRL_Settings.groupChance / 100f)) continue;
+			list.Add(p);
+		}
+
+	}
+
+	// Animation handling
+	int phaseOffset;
+	int AgeTicks => Find.TickManager.TicksGame - startTick;
+	Vector3 drawOffset = Vector3.zero;
+	public override Vector3 ForcedBodyOffset
+	{
+		get
+		{
+			if (SRL_Settings.srlAnimations && drawOffset != Vector3.zero)
+			{
+				float num = Mathf.Sin((AgeTicks + phaseOffset) / 60f * 8f);
+
+				Vector3 forward = drawOffset.normalized;
+				float forwardOffset = Mathf.Max(Mathf.Pow((num + 1f) * 0.5f, 2f) * 0.2f - 0.06f, 0f);
+				return drawOffset + forward * forwardOffset;
+			}
+
+			return drawOffset;
+		}
+
+	}
+
+	public override void ExposeData()
+	{
+		base.ExposeData();
+		Scribe_Values.Look(ref activeParticipantsCount, "activeParticipantsCount", 2); 
+	}
+
+	public override bool TryMakePreToilReservations(bool errorOnFailed)
+	{
+		foreach (Pawn p in Participants)
+		{
+			if (p == pawn) continue;
+			if (!pawn.Reserve(p, job, 1, -1, null, errorOnFailed)) return false;
+		}
+
+		return true;
+	}
+
+	protected override IEnumerable<Toil> MakeNewToils()
+	{
+		this.FailOnDespawnedOrNull(BedInd);
+		this.FailOnDespawnedOrNull(PartnerInd);
+		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
+		
+		// Duration for lovin
+		ticksLeft = (int)(2500f * Rand.Range(0.5f, 1.25f));
+
+		// --- 1. Call all harem members ---
+		Toil assignMirrorJobs = ToilMaker.MakeToil("AssignMirrorJobs");
+		assignMirrorJobs.initAction = () =>
+		{
+			foreach (Pawn p in Participants)
+			{
+				if (p == pawn || p == Partner) continue;
+				if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
+				{
+					Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, Partner, Bed);
+					supportJob.count = ticksLeft; // Passing duration
+					foreach (Pawn participant in Participants)
+						supportJob.AddQueuedTarget(TargetIndex.A, participant);
+
+					p.jobs.StartJob(supportJob, JobCondition.InterruptForced);
+				}
+
+			}
+
+			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
+			{
+				Job partnerJob = JobMaker.MakeJob(SrlDefOf.SrlLovinPartner, pawn, Bed);
+				partnerJob.count = ticksLeft; // Passing duration
+				foreach (Pawn participant in Participants)
+					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
+
+				Partner.jobs.StartJob(partnerJob, JobCondition.InterruptForced);
+			}
+
+			else
+			{
+				Log.Error($"[StKRoomLovin] Vanilla 9999999 ticks triggered for {pawn.LabelShort}");
+				ticksLeft = 9999999;	// Copy from vanilla, ideally I don't want to see it ever
+			}
+		};
+		assignMirrorJobs.defaultCompleteMode = ToilCompleteMode.Instant;
+		yield return assignMirrorJobs;
+
+		// --- 2. Go to assigned bed ---
+		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
+		goToPartnerBed.AddFinishAction(() =>
+		{
+			Partner.jobs.curDriver.ReadyForNextToil();
+
+			// Animation
+			Vector3 facingVector = Bed.Rotation.FacingCell.ToVector3();
+			phaseOffset = Rand.Range(0, 60);
+			drawOffset = -facingVector * 0.5f;
+		});
+		yield return goToPartnerBed;
+
+		// --- 3. Main action ---
+		yield return Toils.Lovin.MainLovinCycle(ticksLeft, Participants);
+	}
+
+}

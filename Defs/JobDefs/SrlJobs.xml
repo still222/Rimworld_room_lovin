@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Defs>
   <JobDef>
-    <defName>SRL_LovinDuoInitiator</defName>
+    <defName>SrlLovinInitiator</defName>
     <driverClass>StkRoomLovin.JobDriver.SrlLovinInitiator</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
@@ -9,33 +9,16 @@
     <joyGainRate>0.33</joyGainRate>
   </JobDef>
   <JobDef>
-    <defName>SRL_LovinDuoPartner</defName>
+    <defName>SrlLovinPartner</defName>
     <driverClass>StkRoomLovin.JobDriver.SrlLovinPartner</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>
     <joyGainRate>0.33</joyGainRate>
   </JobDef>
-
   <JobDef>
-    <defName>SRL_LovinGroupInitiator</defName>
-    <driverClass>StkRoomLovin.JobDriver.SrlLovinGroupInitiator</driverClass>
-    <reportString>lovin'.</reportString>
-    <casualInterruptible>false</casualInterruptible>
-    <joyKind>Social</joyKind>
-    <joyGainRate>0.33</joyGainRate>
-  </JobDef>
-  <JobDef>
-    <defName>SRL_LovinGroupPartner</defName>
-    <driverClass>StkRoomLovin.JobDriver.SrlLovinGroupPartner</driverClass>
-    <reportString>lovin'.</reportString>
-    <casualInterruptible>false</casualInterruptible>
-    <joyKind>Social</joyKind>
-    <joyGainRate>0.33</joyGainRate>
-  </JobDef>
-  <JobDef>
-    <defName>SRL_LovinGroupSupport</defName>
-    <driverClass>StkRoomLovin.JobDriver.SrlLovinGroupSupport</driverClass>
+    <defName>SrlLovinSupport</defName>
+    <driverClass>StkRoomLovin.JobDriver.SrlLovinSupport</driverClass>
     <reportString>lovin'.</reportString>
     <casualInterruptible>false</casualInterruptible>
     <joyKind>Social</joyKind>

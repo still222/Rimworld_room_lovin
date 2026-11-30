@@ -1,111 +1,67 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
 using Verse;
-using Verse.AI;
 
 namespace StkRoomLovin;
 public static class RelationUtility
 {
-	public static bool IsEligibleForLovin(Pawn pawn)
+	public static bool HasLoveEnhancer(this Pawn p) => p.health?.hediffSet?.HasHediff(HediffDefOf.LoveEnhancer) == true;
+	public static IEnumerable<Pawn> GetPartnersInMyRoom(this Pawn pawn)
 	{
-		if (pawn == null || pawn.health == null || pawn.mindState == null)
+		Building_Bed bed = pawn.CurrentBed();
+		foreach (Pawn p in bed.CurOccupants)
+		{
+			if (IsValidPartner(pawn, p)) yield return p;
+		}
+
+		Room room = bed.GetRoom();
+		if (room == null || room.PsychologicallyOutdoors)
+			yield break;
+
+		foreach (Building_Bed b in room.ContainedBeds)
+		{
+			if (b == bed) continue;
+			foreach (Pawn p in b.CurOccupants)
+			{
+				if (IsValidPartner(pawn, p)) yield return p;
+			}
+		}
+	}
+
+	public static bool CanStartLovin(Pawn pawn)
+	{
+		if (Find.TickManager.TicksGame < pawn.mindState.canLovinTick)
 			return false;
 
-		return pawn.health.capacities.CanBeAwake &&
-			Find.TickManager.TicksGame >= pawn.mindState.canLovinTick;
+		Building_Bed bed = pawn.CurrentBed();
+		return bed != null && !bed.Medical && pawn.health.capacities.CanBeAwake;
 	}
 
-	public static List<Pawn> GetMyPartnersInBeds(Pawn pawn)
+	// Dirty estimation, but should be fast and more than enough 90% of time
+	public static bool IsMarital(Pawn pawn, Pawn partner)
 	{
-		List<Pawn> partners = [];
-		Room room = pawn.CurrentBed()?.GetRoom();
-		if (room == null || room.PsychologicallyOutdoors)
-			return partners;
+		var pawnSpouse = pawn.GetFirstSpouse();
+		var partnerSpouse = partner.GetFirstSpouse();
+		if (pawnSpouse == null || partnerSpouse == null)
+			return false;
 
-		foreach (Building_Bed bedInRoom in room.ContainedBeds)
-		{
-			foreach (Pawn other in bedInRoom.CurOccupants)
-			{
-				if (other != pawn && LovePartnerRelationUtility.LovePartnerRelationExists(pawn, other) && IsEligibleForLovin(other))
-					partners.Add(other);
-			}
-		}
+		// Most of spouse harems will exit here
+		if (pawnSpouse == partnerSpouse || pawn == partnerSpouse || pawnSpouse == partner)
+			return true;
 
-		// Ensure random but deterministic order for MP
-		partners = [.. partners.OrderBy(_ => Rand.Value)];
+		if (pawnSpouse.Map != null || partnerSpouse.Map != null)
+			return pawnSpouse.Map == partnerSpouse.Map;
 
-		return partners;
+		return false;
 	}
 
-	public static List<Pawn> GetMyPartners(Pawn pawn)
+	static bool IsValidPartner(Pawn pawn, Pawn partner)
 	{
-		List<Pawn> partners = [];
-		Room room = pawn.CurrentBed()?.GetRoom();
-		if (room == null || room.PsychologicallyOutdoors)
-			return partners;
-
-		foreach (Building_Bed bedInRoom in room.ContainedBeds)
-		{
-			foreach (Pawn other in bedInRoom.OwnersForReading)
-			{
-				if (other != pawn && LovePartnerRelationUtility.LovePartnerRelationExists(pawn, other) && IsEligibleForLovin(other))
-					partners.Add(other);
-			}
-		}
-
-		// Ensure random but deterministic order for MP
-		partners = [.. partners.OrderBy(_ => Rand.Value)];
-
-		return partners;
+		return partner != pawn
+			&& partner.Spawned
+			&& !partner.Downed
+			&& partner.Map == pawn.Map
+			&& LovePartnerRelationUtility.LovePartnerRelationExists(pawn, partner);
 	}
 
-	public static List<Pawn> GetAllPartnersInRoom(Pawn pawn, bool ignoreReserveCheck = false)
-	{
-		if (pawn == null) return [];
-
-		List<Pawn> directPartners = GetMyPartnersInBeds(pawn);
-		if (directPartners.Count == 0)
-			return [];
-
-		Room room = pawn.CurrentBed()?.GetRoom();
-		if (room == null || room.PsychologicallyOutdoors)
-			return directPartners;
-
-		List<Pawn> pawnsInRoom = [];
-		foreach (Building_Bed bedInRoom in room.ContainedBeds)
-		{
-			pawnsInRoom.AddRange(bedInRoom.CurOccupants);
-		}
-
-		// BFS across partners to expand
-		HashSet<Pawn> visited = new(directPartners) { pawn };
-		Queue<Pawn> partnersToCheck = new(directPartners);
-
-		while (partnersToCheck.Count > 0)
-		{
-			Pawn current = partnersToCheck.Dequeue();
-
-			foreach (Pawn other in pawnsInRoom)
-			{
-				if (visited.Contains(other))
-					continue;
-
-				if (LovePartnerRelationUtility.LovePartnerRelationExists(current, other))
-				{
-					if (!IsEligibleForLovin(other))
-						continue; // Skip ineligible pawns and do not traverse further
-
-					visited.Add(other);
-					partnersToCheck.Enqueue(other);
-				}
-			}
-		}
-		visited.Remove(pawn);
-		List<Pawn> harem = visited
-			.Where(partner => ignoreReserveCheck || (pawn.CanReserve(partner) && partner.CanReserve(pawn)))
-			.ToList();
-
-		return harem;
-	}
 }
