@@ -29,8 +29,6 @@ public static class Lovin
 		int loveEnhancedPawns = 0;
 		int activeParticipantsCount = participants.Count;
 		Toil toil = ToilMaker.MakeToil("MainLovinCycle");
-
-		toil.defaultDuration = endTick - Find.TickManager.TicksGame;
 		toil.FailOn(() => activeParticipantsCount <= 1);
 
 		toil.initAction = () => {
@@ -69,6 +67,12 @@ public static class Lovin
 				FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Heart);
 
 			LovinUtility.HandleNeedsTick(pawn, delta, activeParticipantsCount);
+
+			if (Find.TickManager.TicksGame >= endTick || activeParticipantsCount <= 1)
+			{
+				pawn.jobs.curDriver.ReadyForNextToil();
+				return;
+			}
 		};
 
 		toil.AddFinishAction(() =>
@@ -89,7 +93,7 @@ public static class Lovin
 			}
 		});
 
-		toil.defaultCompleteMode = ToilCompleteMode.Delay;
+		toil.defaultCompleteMode = ToilCompleteMode.Never;
 		toil.socialMode = RandomSocialMode.Off;
 		return toil;
 	}
