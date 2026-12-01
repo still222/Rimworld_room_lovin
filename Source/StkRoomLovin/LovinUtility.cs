@@ -5,6 +5,7 @@ using static RimWorld.MetalhorrorUtility;
 namespace StkRoomLovin;
 public static class LovinUtility
 {
+	public const int TicksBeforeEnd = 300;
 	public static bool IsLovinJob(this JobDef curJobDef)
 	{
 		return curJobDef == SrlDefOf.SrlLovinInitiator
@@ -15,7 +16,6 @@ public static class LovinUtility
 	public static void HandleStart(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
 	{
 		if (pawn == partner) return;
-		Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.InitiatedLovin, pawn.Named(HistoryEventArgsNames.Doer)));
 	}
 
 	public static void HandleNeedsTick(Pawn pawn, int delta, int partnersCount = 2, int loveEnhancedPawns = 0)
@@ -86,7 +86,7 @@ public static class LovinUtility
 		HandlePregnancy(pawn, partner);
 	}
 
-	static void HandleHighmates(Pawn pawn, Pawn partner)
+	public static void HandleHighmates(Pawn pawn, Pawn partner)
 	{
 		if (InteractionWorker_RomanceAttempt.CanCreatePsychicBondBetween(pawn, partner) &&
 			InteractionWorker_RomanceAttempt.TryCreatePsychicBondBetween(pawn, partner) &&
@@ -99,7 +99,7 @@ public static class LovinUtility
 
 	}
 
-	static void HandlePregnancy(Pawn pawn, Pawn partner)
+	public static void HandlePregnancy(Pawn pawn, Pawn partner)
 	{
 		if (!ModsConfig.BiotechActive)
 			return;

@@ -10,6 +10,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 	int endTick;
 
 	// Harem handling, including initiator and partner
+	int participantsCount;
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
@@ -20,8 +21,26 @@ public class SrlLovinSupport : JobDriver_Lovin
 			if (target.Thing is Pawn p)
 				result.Add(p);
 
+		participantsCount = result.Count;
+		job.targetQueueA.Clear();
 		return result;
 	}
+	void CullPatricipants(out List<Pawn> cullList)
+	{
+		cullList = [];
+		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
+		foreach (var target in queue)
+			if (target.Thing is Pawn p)
+			{
+				cullList.Add(p);
+				participantsCount--;
+			}
+
+		Participants.RemoveAll(cullList.Contains);
+		job.count = participantsCount;
+		job.targetQueueB.Clear();
+	}
+
 
 	// Animation handling
 	int phaseOffset;
@@ -49,6 +68,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 	{
 		base.ExposeData();
 		Scribe_Values.Look(ref endTick, "endTick", 0);
+		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -65,6 +85,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 		// Duration for lovin, recieved from Initiator
 		endTick = job.count;
 		ticksLeft = endTick - Find.TickManager.TicksGame;
+		job.count = Participants.Count;
 
 		// --- 1. Go to assigned bed ---
 		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
@@ -79,8 +100,27 @@ public class SrlLovinSupport : JobDriver_Lovin
 		yield return goToPartnerBed;
 
 		// --- 2. Main action ---
-		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, Participants);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick);
 		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
+		mainLovinCycle.AddPreTickAction(() =>
+		{
+			if (!job.targetQueueB.NullOrEmpty())
+				CullPatricipants(out _);
+		});
+		mainLovinCycle.AddFinishAction(() =>
+		{
+			// Premature ending
+			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
+				return;
+
+			LovinUtility.HandleNeedsEnd(pawn, job.count);
+			foreach (Pawn p in Participants)
+			{
+				LovinUtility.HandleThoughts(pawn, p);
+				if (pawn.thingIDNumber < p.thingIDNumber)
+					LovinUtility.HandleFinish(pawn, p);
+			}
+		});
 		yield return mainLovinCycle;
 
 		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);

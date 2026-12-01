@@ -8,13 +8,11 @@ public static class RelationUtility
 	public static bool HasLoveEnhancer(this Pawn p) => p.health?.hediffSet?.HasHediff(HediffDefOf.LoveEnhancer) == true;
 	public static IEnumerable<Pawn> GetPartnersInMyRoom(this Pawn pawn)
 	{
-		Building_Bed bed = pawn.CurrentBed();
+		Building_Bed bed = pawn.ownership.OwnedBed;
 		if (bed == null) yield break;
 
 		foreach (Pawn p in bed.CurOccupants)
-		{
 			if (IsValidPartner(pawn, p)) yield return p;
-		}
 
 		Room room = bed.GetRoom();
 		if (room == null || room.PsychologicallyOutdoors)
@@ -27,10 +25,12 @@ public static class RelationUtility
 			{
 				if (IsValidPartner(pawn, p)) yield return p;
 			}
+
 		}
+
 	}
 
-	public static bool CanStartLovin(Pawn pawn)
+	public static bool CanStartLovin(this Pawn pawn)
 	{
 		if (Find.TickManager.TicksGame < pawn.mindState.canLovinTick)
 			return false;
@@ -51,7 +51,7 @@ public static class RelationUtility
 		if (pawnSpouse == partnerSpouse || pawn == partnerSpouse || pawnSpouse == partner)
 			return true;
 
-		if (pawnSpouse.Map != null || partnerSpouse.Map != null)
+		if (pawnSpouse.Map != null && partnerSpouse.Map != null)
 			return pawnSpouse.Map == partnerSpouse.Map;
 
 		return false;

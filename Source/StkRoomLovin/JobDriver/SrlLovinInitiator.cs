@@ -10,6 +10,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	int endTick;
 
 	// Harem handling, including initiator and partner
+	int participantsCount;
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
@@ -20,6 +21,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		AddUnique(result, pawn.GetPartnersInMyRoom());
 		AddUnique(result, Partner.GetPartnersInMyRoom());
 
+		participantsCount = result.Count;
 		return result;
 	}
 	static void AddUnique(List<Pawn> list, IEnumerable<Pawn> source)
@@ -27,12 +29,28 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		foreach (Pawn p in source)
 		{
 			if (list.Contains(p)) continue;
-			if (!RelationUtility.CanStartLovin(p)) continue;
+			if (!p.CanStartLovin()) continue;
 			if (!Rand.Chance(SRL_Settings.groupChance / 100f)) continue;
 			list.Add(p);
 		}
 
 	}
+	void CullPatricipants(out List<Pawn> cullList)
+	{
+		cullList = [];
+		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
+		foreach (var target in queue)
+			if (target.Thing is Pawn p)
+			{
+				cullList.Add(p);
+				participantsCount--;
+			}
+
+		Participants.RemoveAll(cullList.Contains);
+		job.count = participantsCount;
+		job.targetQueueB.Clear();
+	}
+
 
 	// Animation handling
 	int phaseOffset;
@@ -60,16 +78,12 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	{
 		base.ExposeData();
 		Scribe_Values.Look(ref endTick, "endTick", 0);
+		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
 	{
-		foreach (Pawn p in Participants)
-		{
-			if (p == pawn) continue;
-			if (!pawn.Reserve(p, job, 1, -1, null, errorOnFailed)) return false;
-		}
-		return true;
+		return pawn.Reserve(Partner, job, 1, -1, null, errorOnFailed);
 	}
 
 	protected override IEnumerable<Toil> MakeNewToils()
@@ -81,43 +95,27 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		// Duration for lovin
 		ticksLeft = (int)(2500f * Rand.Range(0.5f, 1.25f));
 		endTick = Find.TickManager.TicksGame + ticksLeft;
+		job.count = Participants.Count;
 
 		// --- 1. Call all harem members ---
 		Toil assignMirrorJobs = ToilMaker.MakeToil("AssignMirrorJobs");
 		assignMirrorJobs.initAction = () =>
 		{
-
 			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
 			{
 				Job partnerJob = JobMaker.MakeJob(SrlDefOf.SrlLovinPartner, pawn, Bed);
 				partnerJob.count = endTick; // Passing duration
-				foreach (Pawn participant in Participants)
+				foreach (Pawn participant in Participants) // Passing participants
 					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
-
 				Partner.jobs.StartJob(partnerJob, JobCondition.InterruptForced);
-
-				foreach (Pawn p in Participants)
-				{
-					if (p == pawn || p == Partner) continue;
-					if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
-					{
-						Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, Partner, Bed);
-						supportJob.count = endTick; // Passing duration
-						foreach (Pawn participant in Participants)
-							supportJob.AddQueuedTarget(TargetIndex.A, participant);
-
-						p.jobs.StartJob(supportJob, JobCondition.InterruptForced);
-					}
-
-				}
-
+				Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.InitiatedLovin, pawn.Named(HistoryEventArgsNames.Doer)));
 			}
-
 			else
 			{
 				Log.Error($"[StKRoomLovin] Vanilla ticks exception triggered for {pawn.LabelShort} lovin'");
 				ticksLeft = 9999999;	// Copy from vanilla, ideally I don't want to see it ever
 			}
+
 		};
 		assignMirrorJobs.defaultCompleteMode = ToilCompleteMode.Instant;
 		yield return assignMirrorJobs;
@@ -137,8 +135,27 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		yield return goToPartnerBed;
 
 		// --- 3. Main action ---
-		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, Participants);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick);
 		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
+		mainLovinCycle.AddPreTickAction(() =>
+		{
+			if (!job.targetQueueB.NullOrEmpty())
+				CullPatricipants(out _);
+		});
+		mainLovinCycle.AddFinishAction(() =>
+		{
+			// Premature ending
+			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
+				return;
+
+			LovinUtility.HandleNeedsEnd(pawn, job.count);
+			foreach (Pawn p in Participants)
+			{
+				LovinUtility.HandleThoughts(pawn, p);
+				if (pawn.thingIDNumber < p.thingIDNumber)
+					LovinUtility.HandleFinish(pawn, p);
+			}
+		});
 		yield return mainLovinCycle;
 
 		pawn.mindState.canLovinTick = Find.TickManager.TicksGame + GenerateRandomMinTicksToNextLovin(pawn);
