@@ -10,12 +10,13 @@ public class SrlLovinPartner : JobDriver_Lovin
 	const int TicksBetweenCulling = 60;
 	int endTick;
 
-	// Harem handling, including initiator and partner
+	// Harem handling
 	int participantsCount;
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
 	{
+		// Recieved as a queue from Initiator
 		List<Pawn> result = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.A);
 		foreach (var target in queue)
@@ -28,6 +29,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 	}
 	void CullPatricipants(out List<Pawn> cullList)
 	{
+		// Using own queue here
 		cullList = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
 		foreach (var target in queue)
@@ -72,7 +74,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 		ticksLeft = endTick - Find.TickManager.TicksGame;
 		job.count = Participants.Count;
 
-		// --- 1. Wait for initiator in bed ---
+		// --- 1. Wait for initiator in bed and call other participants ---
 		Toil waitForInitiator = Toils_LayDown.LayDown(BedInd, true, false, false);
 		Action original = waitForInitiator.initAction;
 		waitForInitiator.initAction = () =>
@@ -101,6 +103,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 			if (!Partner.CurJobDef.IsLovinJob())
 				return JobCondition.Incompletable;
 
+			// Initiator should send signal for toil when ready
 			return JobCondition.Ongoing;
 		});
 		waitForInitiator.defaultCompleteMode = ToilCompleteMode.Never;
@@ -110,6 +113,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick);
 		mainLovinCycle.AddPreTickIntervalAction((delta) =>
 		{
+			// Main culling cycle for all participants
 			if (pawn.IsHashIntervalTick(TicksBetweenCulling, delta))
 			{
 				if (Find.TickManager.TicksGame >= endTick - LovinUtility.TicksBeforeEnd)
@@ -123,6 +127,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 
 				if (!job.targetQueueB.NullOrEmpty())
 				{
+					// First cull own participants list, then send info to rest
 					CullPatricipants(out var cullList);
 					foreach (Pawn p in Participants)
 					{
@@ -138,7 +143,7 @@ public class SrlLovinPartner : JobDriver_Lovin
 		});
 		mainLovinCycle.AddFinishAction(() =>
 		{
-			// Premature ending
+			// Premature ending doesn't invoke any important effects
 			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
 				return;
 

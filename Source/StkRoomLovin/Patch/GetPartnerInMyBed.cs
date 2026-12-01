@@ -4,7 +4,7 @@ using Verse;
 
 namespace StkRoomLovin.Patch;
 
-// Patch to check multiple partners across the room, not just in active bed.
+// Patch to check multiple partners across the room, not just in active bed
 // Note: occupants of other beds will only be checked if they are currently inside
 [HarmonyPatch(typeof(LovePartnerRelationUtility), nameof(LovePartnerRelationUtility.GetPartnerInMyBed))]
 public static class Patch_GetPartnerInMyBed

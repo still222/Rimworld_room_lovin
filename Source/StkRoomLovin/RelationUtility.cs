@@ -8,9 +8,11 @@ public static class RelationUtility
 	public static bool HasLoveEnhancer(this Pawn p) => p.health?.hediffSet?.HasHediff(HediffDefOf.LoveEnhancer) == true;
 	public static IEnumerable<Pawn> GetPartnersInMyRoom(this Pawn pawn)
 	{
+		// We check owned bed HERE, because pawn can leave it during lovin'
 		Building_Bed bed = pawn.ownership.OwnedBed;
 		if (bed == null) yield break;
 
+		// Everything else is current occupants to have a valid bed for targeting
 		foreach (Pawn p in bed.CurOccupants)
 			if (IsValidPartner(pawn, p)) yield return p;
 
@@ -39,7 +41,8 @@ public static class RelationUtility
 		return bed != null && !bed.Medical && pawn.health.capacities.CanBeAwake;
 	}
 
-	// Dirty estimation, but should be fast and more than enough 90% of time
+	// Dirty estimation, but should be fast and more than enough
+	// Lovin between 2 pawns is considered Marital if they are spouses or share a spouse
 	public static bool IsMarital(Pawn pawn, Pawn partner)
 	{
 		var pawnSpouse = pawn.GetFirstSpouse();
@@ -47,9 +50,8 @@ public static class RelationUtility
 		if (pawnSpouse == null || partnerSpouse == null)
 			return false;
 
-		// Most of spouse harems will exit here
 		if (pawnSpouse == partnerSpouse || pawn == partnerSpouse || pawnSpouse == partner)
-			return true;
+			return true;	// Most of classic harems will exit here or above
 
 		if (pawnSpouse.Map != null && partnerSpouse.Map != null)
 			return pawnSpouse.Map == partnerSpouse.Map;

@@ -9,15 +9,14 @@ public class SrlLovinInitiator : JobDriver_Lovin
 {
 	int endTick;
 
-	// Harem handling, including initiator and partner
+	// Harem handling
 	int participantsCount;
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
 	{
-		var result = new List<Pawn> {pawn, Partner};
-
 		// Gather possible valid partners in one list
+		List<Pawn> result = [pawn, Partner];
 		AddUnique(result, pawn.GetPartnersInMyRoom());
 		AddUnique(result, Partner.GetPartnersInMyRoom());
 
@@ -37,6 +36,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 	}
 	void CullPatricipants(out List<Pawn> cullList)
 	{
+		// Recieved as a queue from Partner
 		cullList = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
 		foreach (var target in queue)
@@ -97,23 +97,25 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		endTick = Find.TickManager.TicksGame + ticksLeft;
 		job.count = Participants.Count;
 
-		// --- 1. Call all harem members ---
+		// --- 1. Call main partner (bed owner) ---
 		Toil assignMirrorJobs = ToilMaker.MakeToil("AssignMirrorJobs");
 		assignMirrorJobs.initAction = () =>
 		{
 			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
 			{
 				Job partnerJob = JobMaker.MakeJob(SrlDefOf.SrlLovinPartner, pawn, Bed);
-				partnerJob.count = endTick; // Passing duration
-				foreach (Pawn participant in Participants) // Passing participants
+				partnerJob.count = endTick;					// Passing duration
+				foreach (Pawn participant in Participants)	// Passing participants
 					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
 				Partner.jobs.StartJob(partnerJob, JobCondition.InterruptForced);
 				Find.HistoryEventsManager.RecordEvent(new HistoryEvent(HistoryEventDefOf.InitiatedLovin, pawn.Named(HistoryEventArgsNames.Doer)));
 			}
 			else
 			{
-				Log.Error($"[StKRoomLovin] Vanilla ticks exception triggered for {pawn.LabelShort} lovin'");
-				ticksLeft = 9999999;	// Copy from vanilla, ideally I don't want to see it ever
+				// Copy from vanilla, ideally I don't want to see it ever, but I'm too scared to remove it
+				// But even if it triggers, it should insta-resolve from the next toil
+				Log.Warning($"[StKRoomLovin] Vanilla ticks exception triggered for {pawn.LabelShort} lovin'");
+				ticksLeft = 9999999;
 			}
 
 		};
@@ -121,7 +123,7 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		yield return assignMirrorJobs;
 
 		// --- 2. Go to assigned bed ---
-		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
+		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(Bed, Partner);
 		goToPartnerBed.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		goToPartnerBed.AddFinishAction(() =>
 		{
@@ -139,12 +141,13 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		mainLovinCycle.AddPreTickAction(() =>
 		{
+			// Using PreTick instead of an Interval for better synchronization
 			if (!job.targetQueueB.NullOrEmpty())
 				CullPatricipants(out _);
 		});
 		mainLovinCycle.AddFinishAction(() =>
 		{
-			// Premature ending
+			// Premature ending doesn't invoke any important effects
 			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
 				return;
 

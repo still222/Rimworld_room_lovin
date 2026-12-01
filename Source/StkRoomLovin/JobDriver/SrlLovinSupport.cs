@@ -9,13 +9,14 @@ public class SrlLovinSupport : JobDriver_Lovin
 {
 	int endTick;
 
-	// Harem handling, including initiator and partner
+	// Harem handling
 	int participantsCount;
 	List<Pawn> _participants;
 	List<Pawn> Participants => _participants ??= TryGatherMore();
 	List<Pawn> TryGatherMore()
 	{
-		var result = new List<Pawn>();
+		// Recieved as a queue from Partner
+		List<Pawn> result = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.A);
 		foreach (var target in queue)
 			if (target.Thing is Pawn p)
@@ -27,6 +28,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 	}
 	void CullPatricipants(out List<Pawn> cullList)
 	{
+		// Recieved as a queue from Partner
 		cullList = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
 		foreach (var target in queue)
@@ -82,13 +84,14 @@ public class SrlLovinSupport : JobDriver_Lovin
 		this.FailOnDespawnedOrNull(PartnerInd);
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
 		
-		// Duration for lovin, recieved from Initiator
+		// Duration for lovin, recieved from Partner
 		endTick = job.count;
 		ticksLeft = endTick - Find.TickManager.TicksGame;
+		// Rewrite it with participants count for use in Toil
 		job.count = Participants.Count;
 
 		// --- 1. Go to assigned bed ---
-		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(BedInd);
+		Toil goToPartnerBed = Toils.Lovin.GoToPartnerBed(Bed, Partner);
 		goToPartnerBed.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		goToPartnerBed.AddFinishAction(() =>
 		{
@@ -109,7 +112,7 @@ public class SrlLovinSupport : JobDriver_Lovin
 		});
 		mainLovinCycle.AddFinishAction(() =>
 		{
-			// Premature ending
+			// Premature ending doesn't invoke any important effects
 			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
 				return;
 

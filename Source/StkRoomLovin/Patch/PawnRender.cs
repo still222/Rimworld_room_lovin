@@ -3,6 +3,7 @@ using Verse;
 
 namespace StkRoomLovin.Patch;
 
+// Visually strip all apparel
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Apparel_Body), nameof(PawnRenderNodeWorker_Apparel_Body.CanDrawNow))]
 public static class Patch_PawnRenderNodeWorker_Apparel_Body_CanDrawNow
 {
@@ -18,6 +19,7 @@ public static class Patch_PawnRenderNodeWorker_Apparel_Body_CanDrawNow
 
 }
 
+// Visually strip all headgear
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Apparel_Head), nameof(PawnRenderNodeWorker_Apparel_Head.HeadgearVisible))]
 public static class Patch_PawnRenderNodeWorker_Apparel_Head_HeadgearVisible
 {
@@ -33,7 +35,7 @@ public static class Patch_PawnRenderNodeWorker_Apparel_Head_HeadgearVisible
 
 }
 
-// Render body of a pawn in bed
+// Render body of a pawn in bed (unblanket)
 [HarmonyPatch(typeof(PawnRenderNodeWorker_Body), nameof(PawnRenderNodeWorker_Body.CanDrawNow))]
 public static class Patch_PawnRenderNodeWorker_Body_CanDrawNow
 {
