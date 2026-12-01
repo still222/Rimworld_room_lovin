@@ -11,6 +11,8 @@ public class SrlLovinInitiator : SrlLovin
 	{
 		// Gather possible valid partners in one list
 		List<Pawn> result = [pawn, Partner];
+		// Check primary partners for loveEnhancer, as they are not evaluated in AddUnique
+		loveEnhanced = pawn.HasLoveEnhancer() || Partner.HasLoveEnhancer();
 		AddUnique(result, pawn.GetPartnersInMyRoom());
 		AddUnique(result, Partner.GetPartnersInMyRoom());
 
@@ -87,7 +89,7 @@ public class SrlLovinInitiator : SrlLovin
 		yield return goToPartnerBed;
 
 		// --- 3. Main action ---
-		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, loveEnhanced);
 		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		mainLovinCycle.AddPreTickAction(() =>
 		{
@@ -101,12 +103,12 @@ public class SrlLovinInitiator : SrlLovin
 			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
 				return;
 
-			LovinUtility.HandleNeedsEnd(pawn, job.count);
+			LovinUtility.HandleNeedsEnd(pawn, job.count, loveEnhanced);
 			foreach (Pawn p in Participants)
 			{
-				LovinUtility.HandleThoughts(pawn, p);
+				LovinUtility.HandleThoughts(pawn, p, loveEnhanced);
 				if (pawn.thingIDNumber < p.thingIDNumber)
-					LovinUtility.HandleFinish(pawn, p);
+					LovinUtility.HandleFinish(pawn, p, loveEnhanced);
 			}
 		});
 		yield return mainLovinCycle;

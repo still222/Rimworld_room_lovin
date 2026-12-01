@@ -20,7 +20,7 @@ public static class Lovin
 		return toil;
 	}
 
-	public static Toil MainLovinCycle(int endTick)
+	public static Toil MainLovinCycle(int endTick, bool loveEnhanced = false)
 	{
 		Toil toil = ToilMaker.MakeToil("MainLovinCycle");
 		Pawn pawn;
@@ -38,7 +38,7 @@ public static class Lovin
 				FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Heart);
 
 			// "pawn.CurJob.count" used to pass current participants number
-			LovinUtility.HandleNeedsTick(pawn, delta, pawn.CurJob.count);
+			LovinUtility.HandleNeedsTick(pawn, delta, pawn.CurJob.count, loveEnhanced);
 			if (Find.TickManager.TicksGame >= endTick || pawn.CurJob.count <= 1)
 			{
 				pawn.jobs.curDriver.ReadyForNextToil();

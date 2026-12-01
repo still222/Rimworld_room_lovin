@@ -13,16 +13,16 @@ public static class LovinUtility
 			|| curJobDef == SrlDefOf.SrlLovinSupport;
 	}
 
-	public static void HandleNeedsTick(Pawn pawn, int delta, int partnersCount = 2, int loveEnhancedPawns = 0)
+	public static void HandleNeedsTick(Pawn pawn, int delta, int partnersCount = 2, bool loveEnhanced = false)
 	{
-		// TODO love enhancer
+		// TODO love enhancer effect
 		if (SRL_Settings.srlRecreation && pawn.needs?.joy != null)
 			JoyUtility.JoyTickCheckEnd(pawn, delta, JoyTickFullJoyAction.None, partnersCount);
 	}
 
 	static bool? _vreHighmatesActive;	// This will hopefully reduce unnecesary load, when pawns request the mod
 	static bool VREHighmatesActive => _vreHighmatesActive ??= ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null;
-	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, int loveEnhancedPawns = 0)
+	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, bool loveEnhanced = false)
 	{
 		// VRE Highmates support, mimicking its internal method TODO
 		if (VREHighmatesActive)
@@ -35,7 +35,7 @@ public static class LovinUtility
 	}
 
 	// Handle effects between 2 pawns, must be used by all parties
-	public static void HandleThoughts(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
+	public static void HandleThoughts(Pawn pawn, Pawn partner, bool loveEnhanced = false)
 	{
 		if (pawn == partner) return;
 
@@ -47,8 +47,7 @@ public static class LovinUtility
 
 		// Modded lovin thought for mood: identical to vanilla but not personalized (doesn't spam moods)
 		var mood = (Thought_Memory)ThoughtMaker.MakeThought(SrlDefOf.Stk_Mass_Lovin);
-		// TODO love enhancer
-		if (loveEnhancedPawns != 0)
+		if (loveEnhanced)
 			mood.moodPowerFactor = 1.5f;
 		memories?.TryGainMemory(mood);
 
@@ -62,7 +61,7 @@ public static class LovinUtility
 	}
 
 	// Handle effects between 2 pawns, used only by one pawn and affects another
-	public static void HandleFinish(Pawn pawn, Pawn partner, int loveEnhancedPawns = 0)
+	public static void HandleFinish(Pawn pawn, Pawn partner, bool loveEnhanced = false)
 	{
 		if (pawn == partner) return;
 

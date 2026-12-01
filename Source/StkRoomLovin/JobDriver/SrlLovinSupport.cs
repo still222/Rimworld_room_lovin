@@ -12,8 +12,14 @@ public class SrlLovinSupport : SrlLovin
 		List<Pawn> result = [];
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.A);
 		foreach (var target in queue)
+		{
 			if (target.Thing is Pawn p)
+			{
+				if (!loveEnhanced && p.HasLoveEnhancer()) loveEnhanced = true;
 				result.Add(p);
+			}
+
+		}
 
 		participantsCount = result.Count;
 		job.targetQueueA.Clear();
@@ -58,7 +64,7 @@ public class SrlLovinSupport : SrlLovin
 		yield return goToPartnerBed;
 
 		// --- 2. Main action ---
-		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick);
+		Toil mainLovinCycle = Toils.Lovin.MainLovinCycle(endTick, loveEnhanced);
 		mainLovinCycle.FailOn(() => Partner.CurJob == null || !Partner.CurJobDef.IsLovinJob());
 		mainLovinCycle.AddPreTickAction(() =>
 		{
@@ -71,12 +77,12 @@ public class SrlLovinSupport : SrlLovin
 			if (Find.TickManager.TicksGame < endTick - LovinUtility.TicksBeforeEnd)
 				return;
 
-			LovinUtility.HandleNeedsEnd(pawn, job.count);
+			LovinUtility.HandleNeedsEnd(pawn, job.count, loveEnhanced);
 			foreach (Pawn p in Participants)
 			{
-				LovinUtility.HandleThoughts(pawn, p);
+				LovinUtility.HandleThoughts(pawn, p, loveEnhanced);
 				if (pawn.thingIDNumber < p.thingIDNumber)
-					LovinUtility.HandleFinish(pawn, p);
+					LovinUtility.HandleFinish(pawn, p, loveEnhanced);
 			}
 		});
 		yield return mainLovinCycle;
