@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using RimWorld;
-using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -9,7 +8,6 @@ namespace StkRoomLovin.JobDriver;
 public class SrlLovinPartner : SrlLovin
 {
 	const int TicksBetweenCulling = 60;
-	public override Vector3 ForcedBodyOffset => Vector3.zero;	// Cancel animation from Initiator/Partner
 	protected override List<Pawn> TryGatherMore()
 	{
 		// Recieved as a queue from Initiator
@@ -25,26 +23,15 @@ public class SrlLovinPartner : SrlLovin
 
 		}
 
-		participantsCount = result.Count;
 		job.targetQueueA.Clear();
 		return result;
-	}
-
-	public override void ExposeData()
-	{
-		base.ExposeData();
-		Scribe_Values.Look(ref endTick, "endTick", 0);
-		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
-		Scribe_Values.Look(ref loveEnhanced, "loveEnhanced", false);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
 	{
 		foreach (Pawn p in Participants)
-		{
-			if (p == pawn) continue;
 			if (!pawn.Reserve(p, job, 1, -1, null, errorOnFailed)) return false;
-		}
+
 		return true;
 	}
 
@@ -53,11 +40,11 @@ public class SrlLovinPartner : SrlLovin
 		this.FailOnDespawnedOrNull(BedInd);
 		this.FailOnDespawnedOrNull(PartnerInd);
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
-		this.FailOn(() => participantsCount <= 1);
 
 		// Duration for lovin, recieved from Initiator
-		endTick = job.count;
+		endTick = job.takeExtraIngestibles;
 		ticksLeft = endTick - Find.TickManager.TicksGame;
+		// Rewrite job.count with participants count for use in Toil
 		job.count = Participants.Count;
 
 		// --- 1. Wait for initiator in bed and call other participants ---
@@ -75,8 +62,8 @@ public class SrlLovinPartner : SrlLovin
 				if (p.CurJob == null || p.CurJob.def != SrlDefOf.SrlLovinSupport)
 				{
 					Job supportJob = JobMaker.MakeJob(SrlDefOf.SrlLovinSupport, pawn, Bed);
-					supportJob.count = endTick; // Passing duration
-					foreach (Pawn participant in Participants)
+					supportJob.takeExtraIngestibles = endTick;	// Passing duration
+					foreach (Pawn participant in Participants)	// Passing participants
 						supportJob.AddQueuedTarget(TargetIndex.A, participant);
 					p.jobs.StartJob(supportJob, JobCondition.InterruptForced);
 				}

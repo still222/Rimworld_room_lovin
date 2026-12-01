@@ -11,7 +11,6 @@ public abstract class SrlLovin : JobDriver_Lovin
 	protected bool loveEnhanced = false;	// Boring solution, but mimicks how vanilla handles it
 
 	// Harem handling
-	protected int participantsCount;
 	protected List<Pawn> _participants;
 	protected List<Pawn> Participants => _participants ??= TryGatherMore();
 	protected abstract List<Pawn> TryGatherMore();
@@ -22,13 +21,10 @@ public abstract class SrlLovin : JobDriver_Lovin
 		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
 		foreach (var target in queue)
 			if (target.Thing is Pawn p)
-			{
 				cullList.Add(p);
-				participantsCount--;
-			}
 
 		Participants.RemoveAll(cullList.Contains);
-		job.count = participantsCount;
+		job.count = Participants.Count;
 		job.targetQueueB.Clear();
 	}
 
@@ -58,9 +54,11 @@ public abstract class SrlLovin : JobDriver_Lovin
 	public override void ExposeData()
 	{
 		base.ExposeData();
-		Scribe_Values.Look(ref endTick, "endTick", 0);
-		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
+		Scribe_Values.Look(ref endTick, "endTick");
 		Scribe_Values.Look(ref loveEnhanced, "loveEnhanced", false);
+		Scribe_Values.Look(ref drawOffset, "drawOffset", Vector3.zero);
+		Scribe_Values.Look(ref phaseOffset, "phaseOffset");
+		Scribe_Collections.Look(ref _participants, "participants", LookMode.Reference);
 	}
 
 }

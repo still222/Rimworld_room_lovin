@@ -2,15 +2,12 @@
 <ModMetaData>
 	<name>StK Room Lovin'</name>
 	<author>stk</author>
-	<modVersion>v7.1.0</modVersion>
+	<modVersion>v7.1.6</modVersion>
 	<supportedVersions>
 		<li>1.6</li>
 		<li>1.7</li>
 	</supportedVersions>
 	<packageId>stk.SameRoomLovin</packageId>
-	<description>Complete rewrite of the original mod. Only some names left for compatability, code is completely new. More stable, more optimized, more features. 
-	
-No more Wi-Fi lovin' across the room, pawns actually gather to have some fun. Rebalanced to seemlesly fit vanilla mood. Optionally added some simple SFW animations and recreation bonus. Support for VRE Highmates and Intimacy mod.</description>
 	<loadAfter>
 		<li>brrainz.harmony</li>
 		<li>LovelyDovey.Sex.WithEuterpe</li>
@@ -28,4 +25,7 @@ No more Wi-Fi lovin' across the room, pawns actually gather to have some fun. Re
 			<downloadUrl>https://github.com/pardeike/HarmonyRimWorld/releases/latest</downloadUrl>
 		</li>
 	</modDependencies>
+	<description>No more Wi-Fi lovin' across the room, pawns actually gather to have some fun. Calls multiple valid partners at once. Rebalanced to seemlesly fit vanilla mood balance. Optionally added some simple SFW animations, recreation and new, more fitting, designation for harem rooms.
+
+Built-in support for VRE Highmates lovin' need.</description>
 </ModMetaData>

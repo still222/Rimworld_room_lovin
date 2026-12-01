@@ -16,7 +16,6 @@ public class SrlLovinInitiator : SrlLovin
 		AddUnique(result, pawn.GetPartnersInMyRoom());
 		AddUnique(result, Partner.GetPartnersInMyRoom());
 
-		participantsCount = result.Count;
 		return result;
 	}
 
@@ -35,7 +34,7 @@ public class SrlLovinInitiator : SrlLovin
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
 	{
-		return pawn.Reserve(Partner, job, 1, -1, null, errorOnFailed);
+		return true;
 	}
 
 	protected override IEnumerable<Toil> MakeNewToils()
@@ -44,9 +43,13 @@ public class SrlLovinInitiator : SrlLovin
 		this.FailOnDespawnedOrNull(PartnerInd);
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
 		
-		// Duration for lovin
-		ticksLeft = (int)(2500f * Rand.Range(0.5f, 1.25f));
-		endTick = Find.TickManager.TicksGame + ticksLeft;
+		// Duration for lovin initialization
+		if (endTick == 0)
+		{
+			ticksLeft = (int)(2500f * Rand.Range(0.5f, 1.25f));
+			endTick = Find.TickManager.TicksGame + ticksLeft;
+		}
+		// Rewrite job.count with participants count for use in Toils
 		job.count = Participants.Count;
 
 		// --- 1. Call main partner (bed owner) ---
@@ -56,7 +59,7 @@ public class SrlLovinInitiator : SrlLovin
 			if (Partner.CurJob == null || Partner.CurJob.def != SrlDefOf.SrlLovinPartner)
 			{
 				Job partnerJob = JobMaker.MakeJob(SrlDefOf.SrlLovinPartner, pawn, Bed);
-				partnerJob.count = endTick;					// Passing duration
+				partnerJob.takeExtraIngestibles = endTick;	// Passing duration
 				foreach (Pawn participant in Participants)	// Passing participants
 					partnerJob.AddQueuedTarget(TargetIndex.A, participant);
 				Partner.jobs.StartJob(partnerJob, JobCondition.InterruptForced);

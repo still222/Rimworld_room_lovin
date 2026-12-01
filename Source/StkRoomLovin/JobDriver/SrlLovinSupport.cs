@@ -21,17 +21,8 @@ public class SrlLovinSupport : SrlLovin
 
 		}
 
-		participantsCount = result.Count;
 		job.targetQueueA.Clear();
 		return result;
-	}
-
-	public override void ExposeData()
-	{
-		base.ExposeData();
-		Scribe_Values.Look(ref endTick, "endTick", 0);
-		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
-		Scribe_Values.Look(ref loveEnhanced, "loveEnhanced", false);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
@@ -44,11 +35,11 @@ public class SrlLovinSupport : SrlLovin
 		this.FailOnDespawnedOrNull(BedInd);
 		this.FailOnDespawnedOrNull(PartnerInd);
 		this.FailOn(() => !Partner.health.capacities.CanBeAwake);
-		
+
 		// Duration for lovin, recieved from Partner
-		endTick = job.count;
+		endTick = job.takeExtraIngestibles;
 		ticksLeft = endTick - Find.TickManager.TicksGame;
-		// Rewrite it with participants count for use in Toil
+		// Rewrite job.count with participants count for use in Toil
 		job.count = Participants.Count;
 
 		// --- 1. Go to assigned bed ---
