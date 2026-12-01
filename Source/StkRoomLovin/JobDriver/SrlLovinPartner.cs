@@ -1,20 +1,16 @@
 using System;
 using System.Collections.Generic;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
 namespace StkRoomLovin.JobDriver;
-public class SrlLovinPartner : JobDriver_Lovin
+public class SrlLovinPartner : SrlLovin
 {
 	const int TicksBetweenCulling = 60;
-	int endTick;
-
-	// Harem handling
-	int participantsCount;
-	List<Pawn> _participants;
-	List<Pawn> Participants => _participants ??= TryGatherMore();
-	List<Pawn> TryGatherMore()
+	public override Vector3 ForcedBodyOffset => Vector3.zero;	// Cancel animation from Initiator/Partner
+	protected override List<Pawn> TryGatherMore()
 	{
 		// Recieved as a queue from Initiator
 		List<Pawn> result = [];
@@ -27,29 +23,13 @@ public class SrlLovinPartner : JobDriver_Lovin
 		job.targetQueueA.Clear();
 		return result;
 	}
-	void CullPatricipants(out List<Pawn> cullList)
-	{
-		// Using own queue here
-		cullList = [];
-		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
-		foreach (var target in queue)
-			if (target.Thing is Pawn p)
-			{
-				cullList.Add(p);
-				participantsCount--;
-			}
-
-		Participants.RemoveAll(cullList.Contains);
-		job.count = participantsCount;
-		job.targetQueueB.Clear();
-	}
-
 
 	public override void ExposeData()
 	{
 		base.ExposeData();
 		Scribe_Values.Look(ref endTick, "endTick", 0);
 		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
+		Scribe_Values.Look(ref loveEnhanced, "loveEnhanced", false);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)

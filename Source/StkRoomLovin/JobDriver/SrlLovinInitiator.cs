@@ -5,15 +5,9 @@ using Verse;
 using Verse.AI;
 
 namespace StkRoomLovin.JobDriver;
-public class SrlLovinInitiator : JobDriver_Lovin
+public class SrlLovinInitiator : SrlLovin
 {
-	int endTick;
-
-	// Harem handling
-	int participantsCount;
-	List<Pawn> _participants;
-	List<Pawn> Participants => _participants ??= TryGatherMore();
-	List<Pawn> TryGatherMore()
+	protected override List<Pawn> TryGatherMore()
 	{
 		// Gather possible valid partners in one list
 		List<Pawn> result = [pawn, Partner];
@@ -23,62 +17,18 @@ public class SrlLovinInitiator : JobDriver_Lovin
 		participantsCount = result.Count;
 		return result;
 	}
-	static void AddUnique(List<Pawn> list, IEnumerable<Pawn> source)
+
+	protected void AddUnique(List<Pawn> list, IEnumerable<Pawn> source)
 	{
 		foreach (Pawn p in source)
 		{
 			if (list.Contains(p)) continue;
 			if (!p.CanStartLovin()) continue;
 			if (!Rand.Chance(SRL_Settings.groupChance / 100f)) continue;
+			if (!loveEnhanced && p.HasLoveEnhancer()) loveEnhanced = true;
 			list.Add(p);
 		}
 
-	}
-	void CullPatricipants(out List<Pawn> cullList)
-	{
-		// Recieved as a queue from Partner
-		cullList = [];
-		List<LocalTargetInfo> queue = job.GetTargetQueue(TargetIndex.B);
-		foreach (var target in queue)
-			if (target.Thing is Pawn p)
-			{
-				cullList.Add(p);
-				participantsCount--;
-			}
-
-		Participants.RemoveAll(cullList.Contains);
-		job.count = participantsCount;
-		job.targetQueueB.Clear();
-	}
-
-
-	// Animation handling
-	int phaseOffset;
-	int AgeTicks => Find.TickManager.TicksGame - startTick;
-	Vector3 drawOffset = Vector3.zero;
-	public override Vector3 ForcedBodyOffset
-	{
-		get
-		{
-			if (SRL_Settings.srlAnimations && drawOffset != Vector3.zero)
-			{
-				float num = Mathf.Sin((AgeTicks + phaseOffset) / 60f * 8f);
-
-				Vector3 forward = drawOffset.normalized;
-				float forwardOffset = Mathf.Max(Mathf.Pow((num + 1f) * 0.5f, 2f) * 0.2f - 0.06f, 0f);
-				return drawOffset + forward * forwardOffset;
-			}
-
-			return drawOffset;
-		}
-
-	}
-
-	public override void ExposeData()
-	{
-		base.ExposeData();
-		Scribe_Values.Look(ref endTick, "endTick", 0);
-		Scribe_Values.Look(ref participantsCount, "participantsCount", 0);
 	}
 
 	public override bool TryMakePreToilReservations(bool errorOnFailed)
