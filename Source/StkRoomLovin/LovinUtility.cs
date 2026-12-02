@@ -20,18 +20,9 @@ public static class LovinUtility
 			JoyUtility.JoyTickCheckEnd(pawn, delta, JoyTickFullJoyAction.None, partnersCount);
 	}
 
-	static bool? _vreHighmatesActive;	// This will hopefully reduce unnecesary load, when pawns request the mod
-	static bool VREHighmatesActive => _vreHighmatesActive ??= ModLister.GetActiveModWithIdentifier("vanillaracesexpanded.highmate") != null;
+	// Stub for mod support etc
 	public static void HandleNeedsEnd(Pawn pawn, int partnersCount = 2, bool loveEnhanced = false)
 	{
-		// VRE Highmates support, mimicking its internal method TODO
-		if (VREHighmatesActive)
-		{
-			Need lovinNeed = pawn.needs?.AllNeeds?.FirstOrDefault(n => n.def.defName == "VRE_Lovin");
-			if (lovinNeed != null)
-				lovinNeed.CurLevel = 1f;
-		}
-
 	}
 
 	// Handle effects between 2 pawns, must be used by all parties
